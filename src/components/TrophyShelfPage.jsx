@@ -1,7 +1,7 @@
+import {toon, rimLights} from '../utils/anime';
 // @refresh reset
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TROPHY_WINS } from '../utils/trophiesData';
 
 /**
@@ -456,19 +456,19 @@ function buildTrophyAssembly(win, index, outlineMat, lineMat, baseMat) {
   trophyGroup.position.y = 0.39;
 
   const cupTex = createAnimeTrophyTexture(win.metal, win.accent, index);
-  const cupMat = new THREE.MeshStandardMaterial({
+  const cupMat = toon({
     map: cupTex,
     metalness: 0.56,
     roughness: 0.26,
     envMapIntensity: 1.15,
   });
-  const metalMat = new THREE.MeshStandardMaterial({
+  const metalMat = toon({
     color: new THREE.Color(win.metal),
     metalness: 0.76,
     roughness: 0.22,
     envMapIntensity: 1.25,
   });
-  const accentMat = new THREE.MeshStandardMaterial({
+  const accentMat = toon({
     color: new THREE.Color(win.accent),
     metalness: 0.45,
     roughness: 0.28,
@@ -581,7 +581,8 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       0.1,
       60
     );
-    const overviewCamPos = new THREE.Vector3(0, 2.25, 11.2);
+    const fitShelf = () => Math.max(11.2, 1.8 + 14.5 / camera.aspect);
+    const overviewCamPos = new THREE.Vector3(0, 2.25, fitShelf());
     const overviewLookAt = new THREE.Vector3(0, 0.15, 0);
     camera.position.copy(overviewCamPos);
     camera.lookAt(overviewLookAt);
@@ -590,44 +591,39 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
-
-    // Studio PBR environment for crisp metallic 3D reflections
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
 
     // Dramatic 3D key + rim lighting so every bevel, rim, and handle pops in 3D
     const ambient = new THREE.AmbientLight(0xfff6e0, 0.45);
     scene.add(ambient);
+    rimLights(scene);
 
     const keyLight = new THREE.DirectionalLight(0xfffdf5, 2.2);
     keyLight.position.set(5, 10, 7);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffcf70, 1.25);
+    const rimLight = new THREE.DirectionalLight(0x38e8e1, 1.25);
     rimLight.position.set(-7, 5, -6);
     scene.add(rimLight);
 
     // Shared materials (exaggerated comic outlines + crisp ink crease lines)
     const outlineMat = new THREE.MeshBasicMaterial({
-      color: 0x161311,
+      color: 0x121435,
       side: THREE.BackSide,
     });
     const lineMat = new THREE.LineBasicMaterial({
-      color: 0x161311,
+      color: 0x121435,
       transparent: true,
       opacity: 0.72,
     });
-    const baseMat = new THREE.MeshStandardMaterial({
-      color: 0x24201d,
+    const baseMat = toon({
+      color: 0x252a64,
       metalness: 0.2,
       roughness: 0.55,
     });
-    const shelfMat = new THREE.MeshStandardMaterial({
-      color: 0xe6d6b8,
+    const shelfMat = toon({
+      color: 0x2e5bff,
       metalness: 0.08,
       roughness: 0.72,
     });
@@ -744,9 +740,10 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       // Smooth camera focus or overview
       if (sIdx !== null && assemblies[sIdx]) {
         const focusPos = assemblies[sIdx].basePos;
-        // Offset camera slightly right so trophy sits left-of-center beside the comic card
-        targetCamPos.set(focusPos.x + 1.05, focusPos.y + 1.25, focusPos.z + 4.35);
-        targetLookAt.set(focusPos.x + 0.78, focusPos.y + 0.82, focusPos.z);
+        // On phones the detail panel sits below the cup, on desktop to its right.
+        const narrow = container.clientWidth < 760;
+        targetCamPos.set(focusPos.x + (narrow ? 0 : 1.05), focusPos.y + 1.25, focusPos.z + (narrow ? 6.4 : 4.35));
+        targetLookAt.set(focusPos.x + (narrow ? 0 : 0.78), focusPos.y + (narrow ? -0.22 : 0.82), focusPos.z);
       } else {
         // Subtle mouse parallax in overview
         const px = pointer.x > -2 ? pointer.x * 0.35 : 0;
@@ -769,7 +766,8 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       if (!container) return;
       const w = container.clientWidth;
       const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
+      camera.aspect = w / Math.max(1, h);
+      overviewCamPos.z = fitShelf();
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h);
@@ -789,8 +787,6 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
         item.metalMat.dispose();
         item.accentMat.dispose();
       });
-      envRT.dispose();
-      pmrem.dispose();
       outlineMat.dispose();
       lineMat.dispose();
       baseMat.dispose();
@@ -810,7 +806,7 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       {/* Top Header Strip */}
       <div className="trophy-topbar">
         <div className="trophy-topbar-left">
-          <span className="comic-kicker-pill">HALL OF WINS // 11 HACKATHONS</span>
+          <span className="comic-kicker-pill">03 // TROPHIES · 11 HACKATHONS</span>
           <h1 className="trophy-page-title">
             THE <span>TROPHY</span> SHELF
           </h1>
@@ -851,7 +847,7 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
           <div className="trophy-detail-top">
             <span
               className="trophy-detail-badge"
-              style={{ background: selectedWin.accent }}
+              style={{ borderLeftColor: selectedWin.accent }}
             >
               #{selectedWin.num} · {selectedWin.placement}
             </span>
@@ -891,7 +887,7 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
               target="_blank"
               rel="noreferrer"
               className="trophy-repo-btn"
-              style={{ background: selectedWin.accent }}
+              style={{ borderLeftColor: selectedWin.accent }}
             >
               VIEW PROJECT →
             </a>

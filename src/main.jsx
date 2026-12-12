@@ -8,6 +8,9 @@ import './styles/comicProjects.css';
 import './styles/vintageLetter.css';
 import './styles/trophyShelf.css';
 
+import './styles/theme.css';
+import './styles/night.css';
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

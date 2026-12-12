@@ -15,7 +15,7 @@ function CartoonBoomBurst() {
     <div className="sphere-boom-burst" aria-hidden="true">
       <svg viewBox="0 0 420 340" className="sphere-boom-svg">
         {/* Radiating comic speed lines */}
-        <g stroke="#161311" strokeWidth="5" strokeLinecap="round">
+        <g stroke="#121435" strokeWidth="5" strokeLinecap="round">
           <line x1="210" y1="8" x2="210" y2="42" />
           <line x1="210" y1="298" x2="210" y2="332" />
           <line x1="14" y1="170" x2="54" y2="170" />
@@ -29,14 +29,14 @@ function CartoonBoomBurst() {
         {/* Outer hard-ink shadow */}
         <polygon
           points="216,22 252,78 320,38 308,108 386,106 336,164 398,214 322,226 352,296 276,264 256,326 206,274 148,322 142,256 68,284 96,218 24,202 84,154 38,94 114,104 106,36 172,78"
-          fill="#161311"
+          fill="#121435"
         />
 
         {/* Crimson outer comic spikes */}
         <polygon
           points="210,16 246,72 314,32 302,102 380,100 330,158 392,208 316,220 346,290 270,258 250,320 200,268 142,316 136,250 62,278 90,212 18,196 78,148 32,88 108,98 100,30 166,72"
-          fill="#d62828"
-          stroke="#161311"
+          fill="#2E5BFF"
+          stroke="#121435"
           strokeWidth="7"
           strokeLinejoin="round"
         />
@@ -45,7 +45,7 @@ function CartoonBoomBurst() {
         <polygon
           points="210,50 238,96 292,68 282,124 342,126 300,168 346,208 288,214 306,266 248,240 232,288 196,246 154,282 150,232 94,250 116,200 64,186 110,148 76,104 134,114 130,64 178,96"
           fill="#ff9f1c"
-          stroke="#161311"
+          stroke="#121435"
           strokeWidth="6"
           strokeLinejoin="round"
         />
@@ -54,13 +54,13 @@ function CartoonBoomBurst() {
         <polygon
           points="210,84 232,118 272,98 264,140 308,144 276,174 308,204 264,208 274,244 234,224 220,258 194,228 164,252 162,216 122,228 138,192 100,180 134,154 112,122 152,130 150,94 186,118"
           fill="#fff3b0"
-          stroke="#161311"
+          stroke="#121435"
           strokeWidth="5"
           strokeLinejoin="round"
         />
 
         {/* Cartoonish smoke puffs around the blast */}
-        <g fill="#fdf9ef" stroke="#161311" strokeWidth="5">
+        <g fill="#fdf9ef" stroke="#121435" strokeWidth="5">
           <circle cx="72" cy="112" r="22" />
           <circle cx="54" cy="128" r="15" />
           <circle cx="348" cy="122" r="21" />
@@ -78,7 +78,7 @@ function CartoonBoomBurst() {
             dominantBaseline="middle"
             fontFamily="'Shrikhand', cursive"
             fontSize="74"
-            fill="#161311"
+            fill="#121435"
           >
             BOOM!
           </text>
@@ -90,7 +90,7 @@ function CartoonBoomBurst() {
             fontFamily="'Shrikhand', cursive"
             fontSize="74"
             fill="#fdf9ef"
-            stroke="#161311"
+            stroke="#121435"
             strokeWidth="10"
             paintOrder="stroke fill"
           >
@@ -103,13 +103,13 @@ function CartoonBoomBurst() {
 }
 
 const SPHERE_PHRASES = [
-  { id: 'ai-systems', text: 'AI SYSTEMS', accent: '#d62828', lat: 0.45, lon: -0.5 },
-  { id: 'agentic', text: 'AGENTIC WORKFLOWS', accent: '#161311', lat: 0.25, lon: 0.45 },
-  { id: 'automation', text: 'AUTOMATION', accent: '#d62828', lat: 0.05, lon: -0.65 },
-  { id: 'ml-pipelines', text: 'ML PIPELINES', accent: '#161311', lat: -0.1, lon: 0.2 },
-  { id: 'data-science', text: 'DATA SCIENCE', accent: '#161311', lat: -0.32, lon: -0.35 },
-  { id: 'fast-learner', text: 'FAST LEARNER', accent: '#d62828', lat: -0.45, lon: 0.55 },
-  { id: 'break-rebuild', text: 'BUILD, BREAK & REBUILD', accent: '#161311', lat: 0.15, lon: -0.05 },
+  { id: 'ai-systems', text: 'AI SYSTEMS', accent: '#2E5BFF', lat: 0.45, lon: -0.5 },
+  { id: 'agentic', text: 'AGENTIC WORKFLOWS', accent: '#121435', lat: 0.25, lon: 0.45 },
+  { id: 'automation', text: 'AUTOMATION', accent: '#2E5BFF', lat: 0.05, lon: -0.65 },
+  { id: 'ml-pipelines', text: 'ML PIPELINES', accent: '#121435', lat: -0.1, lon: 0.2 },
+  { id: 'data-science', text: 'DATA SCIENCE', accent: '#121435', lat: -0.32, lon: -0.35 },
+  { id: 'fast-learner', text: 'FAST LEARNER', accent: '#2E5BFF', lat: -0.45, lon: 0.55 },
+  { id: 'break-rebuild', text: 'BUILD, BREAK & REBUILD', accent: '#121435', lat: 0.15, lon: -0.05 },
 ];
 
 /**
@@ -142,7 +142,7 @@ function paintKineticSphereCanvas(canvas) {
     const yCenter = i * bandH + bandH * 0.5;
     ctx.font = '400 60px "Bungee", "Syne", sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = i % 4 === 2 ? '#d62828' : '#161311';
+    ctx.fillStyle = i % 4 === 2 ? '#2E5BFF' : '#121435';
 
     const unitW = ctx.measureText(phrase).width;
     const repeats = Math.ceil(w / unitW) + 2;
@@ -561,6 +561,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
         setFlyingWords([]);
         phaseRef.current = 'filled';
         setPhase('filled');
+        if (proseRef.current?.getBoundingClientRect().top > innerHeight * .6) {
+          proseRef.current.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        }
       }
     };
 
@@ -609,7 +612,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
         className={`sphere-dash-blank ${isFilled ? 'is-filled' : ''}`}
         style={{
           minWidth: isFilled ? 'auto' : `${widthCh}ch`,
-          '--blank-accent': phrase?.accent || '#d62828',
+          '--blank-accent': phrase?.accent || '#2E5BFF',
         }}
       >
         {isFilled ? phrase.text : '\u00A0'}
@@ -620,7 +623,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
   return (
     <main className="sphere-test-root" id="about-test">
       <div className="sphere-test-topbar">
-        <span className="comic-kicker-pill">ISOLATED PROTOTYPE // 3D TEXT SPHERE</span>
+        <span className="comic-kicker-pill">01 // ABOUT · WORD SPHERE</span>
         <button
           type="button"
           className="comic-back-link"

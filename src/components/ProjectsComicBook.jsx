@@ -278,7 +278,7 @@ function CoverFront() {
     <div className="comic-cover-front">
       <div className="comic-cover-speedlines" aria-hidden="true" />
       <div className="comic-cover-top">
-        <span className="comic-cover-issue">ISSUE #01 // 07 PROJECTS</span>
+        <span className="comic-cover-issue">02 // PROJECTS · 07 BUILDS</span>
         <span className="comic-cover-price">16 PAGES</span>
       </div>
 
@@ -559,7 +559,7 @@ export default function ProjectsComicBook({ onBackToPortfolio }) {
       <section className="comic-projects-intro">
         <div className="comic-intro-grid">
           <div className="comic-intro-kicker">
-            <span className="comic-kicker-pill">ISSUE #01 // 07 PROJECTS · 16 PAGES</span>
+            <span className="comic-kicker-pill">02 // PROJECTS · 07 BUILDS · 16 PAGES</span>
             <button
               type="button"
               className="comic-back-link"

@@ -1,3 +1,4 @@
+import {toon, outline, rimLights} from '../utils/anime';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -40,36 +41,6 @@ function boostForDarkBg(hex) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-function createSoftStudioEnv(renderer) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0xf4f1ea);
-
-  const makePanel = (color, intensity, pos, rot, scale) => {
-    const geo = new THREE.PlaneGeometry(1, 1);
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(color).multiplyScalar(intensity),
-      side: THREE.DoubleSide,
-    });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(...pos);
-    m.rotation.set(...rot);
-    m.scale.set(...scale);
-    envScene.add(m);
-  };
-
-  // Warm daylight paper-studio lighting
-  makePanel(0xfffcf5, 1.15, [0, 9, 6], [Math.PI / 2.2, 0, 0], [16, 6, 1]);
-  makePanel(0xe9eef2, 0.9, [-10, 1, 6], [0, Math.PI / 2.8, 0], [7, 10, 1]);
-  makePanel(0xf7efe4, 0.9, [10, 1, 6], [0, -Math.PI / 2.8, 0], [7, 10, 1]);
-
-  const rt = pmrem.fromScene(envScene, 0.04);
-  pmrem.dispose();
-  return rt.texture;
-}
-
 function createRoundedSquareShape(size, radius) {
   const s = new THREE.Shape();
   const h = size / 2;
@@ -106,11 +77,7 @@ function createCrispTileTexture(item) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Warm ivory comic-paper card face
-  const bg = ctx.createLinearGradient(0, 0, 0, size);
-  bg.addColorStop(0, '#fdf9ef');
-  bg.addColorStop(1, '#f4ebd6');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = '#FFF7E6';
   ctx.fillRect(0, 0, size, size);
 
   // Subtle comic Ben-Day halftone dots on card face
@@ -124,7 +91,7 @@ function createCrispTileTexture(item) {
   }
 
   // Bold comic ink outer outline around tile
-  ctx.strokeStyle = '#161311';
+  ctx.strokeStyle = '#121435';
   ctx.lineWidth = 9;
   ctx.beginPath();
   ctx.roundRect(7, 7, size - 14, size - 14, 36);
@@ -134,7 +101,7 @@ function createCrispTileTexture(item) {
   const tapeColor = TAPE_ACCENTS[item.category] || '#d62828';
   ctx.fillStyle = tapeColor;
   ctx.fillRect(size / 2 - 44, 5, 88, 16);
-  ctx.strokeStyle = '#161311';
+  ctx.strokeStyle = '#121435';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(size / 2 - 44, 5, 88, 16);
 
@@ -144,17 +111,17 @@ function createCrispTileTexture(item) {
   // Hard comic offset shadow behind emblem box
   const boxSize = 164;
   const centerY = size * 0.405;
-  ctx.fillStyle = '#161311';
+  ctx.fillStyle = '#121435';
   ctx.beginPath();
   ctx.roundRect(size / 2 - boxSize / 2 + 6, centerY - boxSize / 2 + 6, boxSize, boxSize, 30);
   ctx.fill();
 
   // Large high-contrast emblem backing: deep obsidian for colored/light icons, pure white for dark icons
-  ctx.fillStyle = useDarkBadge ? '#0b0f16' : '#ffffff';
+  ctx.fillStyle = useDarkBadge ? '#121435' : '#ffffff';
   ctx.beginPath();
   ctx.roundRect(size / 2 - boxSize / 2, centerY - boxSize / 2, boxSize, boxSize, 30);
   ctx.fill();
-  ctx.strokeStyle = '#161311';
+  ctx.strokeStyle = '#121435';
   ctx.lineWidth = 4.5;
   ctx.stroke();
 
@@ -239,12 +206,10 @@ export default function TechStackBlower() {
     renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
 
-    const envMap = createSoftStudioEnv(renderer);
-    scene.environment = envMap;
-
     const ambient = new THREE.AmbientLight(0xffffff, 0.72);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.42);
+    rimLights(scene);
+    const keyLight = new THREE.DirectionalLight(0xfff7e6, 2.1);
     keyLight.position.set(3, 5, 10);
     scene.add(keyLight);
 
@@ -266,8 +231,8 @@ export default function TechStackBlower() {
 
     const frontGeo = createNormalizedRoundedPlaneGeo(tileSize * 0.96, tileRadius * 0.92);
 
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x161311,
+    const bodyMat = toon({
+      color: 0x121435,
       metalness: 0.02,
       roughness: 0.85,
       envMapIntensity: 0.12,
@@ -281,7 +246,7 @@ export default function TechStackBlower() {
       const tex = createCrispTileTexture(item);
       textures.push(tex);
 
-      const frontMat = new THREE.MeshStandardMaterial({
+      const frontMat = toon({
         map: tex,
         roughness: 0.9,
         metalness: 0.0,
@@ -312,6 +277,7 @@ export default function TechStackBlower() {
 
       group.position.set(0, -5.0, 0);
       group.scale.setScalar(0.001);
+      outline(group);
       scene.add(group);
       tileGroups.push(group);
     });
@@ -332,7 +298,7 @@ export default function TechStackBlower() {
     const streamGeo = new THREE.BufferGeometry();
     streamGeo.setAttribute('position', new THREE.BufferAttribute(streamPositions, 3));
     const streamMat = new THREE.PointsMaterial({
-      color: 0xf7f4ea,
+      color: 0x38e8e1,
       size: 0.075,
       transparent: true,
       opacity: 0.5,
@@ -465,7 +431,8 @@ export default function TechStackBlower() {
 
     let rafId = 0;
     let lastTime = performance.now();
-    let smoothP = progressRef.current;
+    const launchProgress = () => 0.23 + 0.77 * progressRef.current;
+    let smoothP = launchProgress();
     const emitterPos = new THREE.Vector3(0, -4.6, 0);
 
     const animate = (now) => {
@@ -474,7 +441,7 @@ export default function TechStackBlower() {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
 
-      smoothP += (progressRef.current - smoothP) * (1 - Math.exp(-7.5 * dt));
+      smoothP += (launchProgress() - smoothP) * (1 - Math.exp(-7.5 * dt));
       normMouse.sx += (normMouse.x - normMouse.sx) * (1 - Math.exp(-7 * dt));
       normMouse.sy += (normMouse.y - normMouse.sy) * (1 - Math.exp(-7 * dt));
 
@@ -554,6 +521,7 @@ export default function TechStackBlower() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       container.removeEventListener('click', onClick);
+      scene.traverse(obj => { if (obj.material?.side === THREE.BackSide) obj.material.dispose(); });
       bodyGeo.dispose();
       frontGeo.dispose();
       bodyMat.dispose();
@@ -561,7 +529,6 @@ export default function TechStackBlower() {
       streamMat.dispose();
       textures.forEach((t) => t.dispose());
       frontMats.forEach((m) => m.dispose());
-      envMap.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

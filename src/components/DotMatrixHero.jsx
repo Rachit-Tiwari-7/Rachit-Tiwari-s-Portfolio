@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import DotMatrixBackground from './DotMatrixBackground';
+import Skyline from './Skyline';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -88,7 +88,7 @@ export default function DotMatrixHero() {
   const scrollProgressRef = useRef(0);
 
   // reveal: 0.0 = 100% Dot Matrix, 0.5 = 100% IRL Photo, 1.0 = 100% Comic Photo
-  const [reveal, setReveal] = useState(0);
+  const [reveal, setReveal] = useState(1);
   const isDraggingRef = useRef(false);
   const manualLockRef = useRef(false);
 
@@ -121,7 +121,7 @@ export default function DotMatrixHero() {
         // Release manual drag lock once user scrolls meaningfully
         manualLockRef.current = false;
         const mapped = Math.max(0, Math.min(1, self.progress / 0.88));
-        setReveal(mapped);
+        setReveal(1 - mapped);
       },
     });
 
@@ -187,10 +187,10 @@ export default function DotMatrixHero() {
           <defs>
             <filter id="comic-ink-outline" x="-8%" y="-8%" width="120%" height="120%">
               <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="DILATED" />
-              <feFlood floodColor="#161311" floodOpacity="1" result="INK" />
+              <feFlood floodColor="#121435" floodOpacity="1" result="INK" />
               <feComposite in="INK" in2="DILATED" operator="in" result="OUTLINE" />
               <feOffset in="OUTLINE" dx="6" dy="6" result="SHADOW_RAW" />
-              <feFlood floodColor="#161311" floodOpacity="0.88" result="SHADOW_INK" />
+              <feFlood floodColor="#121435" floodOpacity="0.88" result="SHADOW_INK" />
               <feComposite in="SHADOW_INK" in2="SHADOW_RAW" operator="in" result="HARD_SHADOW" />
               <feMerge>
                 <feMergeNode in="HARD_SHADOW" />
@@ -201,37 +201,8 @@ export default function DotMatrixHero() {
           </defs>
         </svg>
 
-        <DotMatrixBackground dotRgb="22, 19, 17" />
-
-        {/* Subtle paper-craft corner tape & stamp accents */}
-        <div className="paper-hero-stamp" aria-hidden="true">
-          <span className="paper-stamp-washi" />
-          <span className="paper-stamp-ring">ISSUE · 2026</span>
-          <span className="paper-stamp-sub">PORTFOLIO SPECIMEN</span>
-        </div>
-
-        {/* Subtle hand-drawn paper horizon sketch behind zipper */}
-        <svg
-          className="paper-hero-sketch"
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M0,96 Q180,58 340,86 T690,72 T1060,92 T1440,64"
-            fill="none"
-            stroke="rgba(28, 35, 41, 0.14)"
-            strokeWidth="1.5"
-            strokeDasharray="6 5"
-          />
-          <path
-            d="M0,108 Q260,84 520,102 T980,88 T1440,98"
-            fill="none"
-            stroke="rgba(205, 33, 39, 0.16)"
-            strokeWidth="1.2"
-          />
-        </svg>
-
+        <Skyline />
+        <span className="street-sign" aria-hidden="true">夜行線</span>
         <div className="dot-hero-layout">
           {/* Left: Paper-Craft Profile Copy */}
           <div className="dot-hero-copy">
@@ -248,7 +219,7 @@ export default function DotMatrixHero() {
                   <path
                     d="M4,12 Q85,3 165,11 T276,7"
                     fill="none"
-                    stroke="#cd2127"
+                    stroke="#FF6B78"
                     strokeWidth="4.5"
                     strokeLinecap="round"
                   />
@@ -258,7 +229,7 @@ export default function DotMatrixHero() {
 
             {/* Taped Ruled Index Note */}
             <div className="paper-bio-note">
-              <span className="paper-bio-tape" aria-hidden="true" />
+
               <p className="dot-hero-bio">
                 Building interactive web experiences, agentic AI workflows, and
                 tactile interfaces where engineering meets craft.
@@ -271,7 +242,7 @@ export default function DotMatrixHero() {
             </div>
 
             <div className="paper-hero-actions">
-              <a href="#work" className="paper-cta-primary">
+              <a href="#projects" className="paper-cta-primary">
                 See what I&apos;ve built <span aria-hidden="true">→</span>
               </a>
               <a href="#stack" className="paper-cta-secondary">
@@ -359,7 +330,7 @@ export default function DotMatrixHero() {
                     strokeLinejoin="round"
                   />
                 </svg>
-                <span>drag ruler to peel layers · or scroll ↓</span>
+                <span>drag to switch styles · or scroll ↓</span>
               </div>
             </div>
           </div>

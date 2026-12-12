@@ -1,3 +1,4 @@
+import {toon, outline, rimLights} from '../utils/anime';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -15,56 +16,6 @@ const ELEMENT_SPECS = [
   { id: 'memory-loop', threshold: 0.66, side: 0.95, yNorm: -0.46, z: -0.15, scale: 0.60 },
   { id: 'scheduler-gear', threshold: 0.73, side: -0.95, yNorm: -0.46, z: 0.1, scale: 0.60 },
 ];
-
-function createStudioEnvironment(renderer) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x050608);
-
-  const panelGeo = new THREE.PlaneGeometry(1, 1);
-
-  const topPanel = new THREE.Mesh(
-    panelGeo,
-    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-  );
-  topPanel.scale.set(14, 14, 1);
-  topPanel.position.set(0, 9, 2);
-  topPanel.rotation.x = Math.PI / 2;
-  envScene.add(topPanel);
-
-  const keyPanel = new THREE.Mesh(
-    panelGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
-  );
-  keyPanel.scale.set(10, 12, 1);
-  keyPanel.position.set(8, 3, 6);
-  keyPanel.lookAt(0, 0, 0);
-  envScene.add(keyPanel);
-
-  const cyanStrip = new THREE.Mesh(
-    panelGeo,
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-  );
-  cyanStrip.scale.set(8, 12, 1);
-  cyanStrip.position.set(-9, 1, 4);
-  cyanStrip.lookAt(0, 0, 0);
-  envScene.add(cyanStrip);
-
-  const warmStrip = new THREE.Mesh(
-    panelGeo,
-    new THREE.MeshBasicMaterial({ color: 0xff6b35, side: THREE.DoubleSide })
-  );
-  warmStrip.scale.set(7, 8, 1);
-  warmStrip.position.set(5, -7, 4);
-  warmStrip.lookAt(0, 0, 0);
-  envScene.add(warmStrip);
-
-  const rt = pmrem.fromScene(envScene, 0.03);
-  pmrem.dispose();
-  return rt;
-}
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -128,7 +79,7 @@ function createGradientDescentSurface() {
 
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(0.12, 24, 24),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xff5a1f,
       emissive: 0xff4d1c,
       emissiveIntensity: 0.7,
@@ -160,7 +111,7 @@ function createDecisionBoundaryPlane() {
 
   const glassPlane = new THREE.Mesh(
     planeGeo,
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xe0f2fe,
       transparent: true,
       opacity: 0.32,
@@ -178,7 +129,7 @@ function createDecisionBoundaryPlane() {
   glassPlane.rotation.x = -0.25;
   group.add(glassPlane);
 
-  const cyanMat = new THREE.MeshPhysicalMaterial({
+  const cyanMat = toon({
     color: 0x22d3ee,
     emissive: 0x06b6d4,
     emissiveIntensity: 0.65,
@@ -188,7 +139,7 @@ function createDecisionBoundaryPlane() {
     clearcoatRoughness: 0.04,
     envMapIntensity: 2.4,
   });
-  const amberMat = new THREE.MeshPhysicalMaterial({
+  const amberMat = toon({
     color: 0xfbbf24,
     emissive: 0xf59e0b,
     emissiveIntensity: 0.65,
@@ -237,7 +188,7 @@ function createTensorCube() {
     for (let y = -1; y <= 1; y++) {
       for (let z = -1; z <= 1; z++) {
         const isCore = x === 0 && y === 0 && z === 0;
-        const mat = new THREE.MeshPhysicalMaterial({
+        const mat = toon({
           color: isCore ? 0xff5a1f : 0x93c5fd,
           emissive: isCore ? 0xff4d1c : 0x38bdf8,
           emissiveIntensity: isCore ? 0.85 : 0.28,
@@ -269,7 +220,7 @@ function createNeuralNetworkCluster() {
 
   const nodePositions = [];
   const nodeGeo = new THREE.SphereGeometry(0.068, 16, 16);
-  const nodeMat = new THREE.MeshPhysicalMaterial({
+  const nodeMat = toon({
     color: 0xe2e8f0,
     emissive: 0x38bdf8,
     emissiveIntensity: 0.6,
@@ -317,7 +268,7 @@ function createNeuralNetworkCluster() {
 function createTransformerAttentionWeb() {
   const group = new THREE.Group();
   const tokenGeo = new THREE.BoxGeometry(0.18, 0.11, 0.12);
-  const leftMat = new THREE.MeshPhysicalMaterial({
+  const leftMat = toon({
     color: 0xe5e7eb,
     metalness: 0.92,
     roughness: 0.08,
@@ -325,7 +276,7 @@ function createTransformerAttentionWeb() {
     clearcoatRoughness: 0.04,
     envMapIntensity: 2.6,
   });
-  const rightMat = new THREE.MeshPhysicalMaterial({
+  const rightMat = toon({
     color: 0xff5a1f,
     emissive: 0xff4d1c,
     emissiveIntensity: 0.45,
@@ -417,7 +368,7 @@ function createVectorEmbeddingCapsule() {
 
   const pill = new THREE.Mesh(
     new THREE.PlaneGeometry(1.65, 0.57),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       map: tex,
       transparent: true,
       roughness: 0.1,
@@ -458,7 +409,7 @@ function createInferenceCore() {
   });
   starGeo.center();
 
-  const starMat = new THREE.MeshPhysicalMaterial({
+  const starMat = toon({
     color: 0xf8fafc,
     metalness: 0.98,
     roughness: 0.05,
@@ -473,7 +424,7 @@ function createInferenceCore() {
 
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(0.64, 0.02, 16, 64),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xff5a1f,
       emissive: 0xff4d1c,
       emissiveIntensity: 0.75,
@@ -497,7 +448,7 @@ function createAgentOrchestrator() {
 
   const core = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.24, 2),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xf8fafc,
       metalness: 0.95,
       roughness: 0.06,
@@ -510,7 +461,7 @@ function createAgentOrchestrator() {
   );
   group.add(core);
 
-  const ringMat = new THREE.MeshPhysicalMaterial({
+  const ringMat = toon({
     color: 0x7dd3fc,
     emissive: 0x0284c7,
     emissiveIntensity: 0.5,
@@ -533,7 +484,7 @@ function createAgentOrchestrator() {
   const satGeo = new THREE.SphereGeometry(0.085, 18, 18);
   const satMats = [0xff5a1f, 0x22d3ee, 0xfbbf24].map(
     (col) =>
-      new THREE.MeshPhysicalMaterial({
+      toon({
         color: col,
         emissive: col,
         emissiveIntensity: 0.6,
@@ -565,7 +516,7 @@ function createToolPipeline() {
   const xs = [-0.46, 0, 0.46];
 
   xs.forEach((x, i) => {
-    const mat = new THREE.MeshPhysicalMaterial({
+    const mat = toon({
       color: colors[i],
       emissive: i === 0 ? 0x38bdf8 : colors[i],
       emissiveIntensity: i === 0 ? 0.2 : 0.55,
@@ -595,7 +546,7 @@ function createToolPipeline() {
   [curve1, curve2].forEach((c, idx) => {
     const tube = new THREE.Mesh(
       new THREE.TubeGeometry(c, 16, 0.018, 8, false),
-      new THREE.MeshPhysicalMaterial({
+      toon({
         color: idx === 0 ? 0x38bdf8 : 0xff5a1f,
         emissive: idx === 0 ? 0x38bdf8 : 0xff4d1c,
         emissiveIntensity: 0.7,
@@ -634,7 +585,7 @@ function createWebhookBolt() {
 
   const bolt = new THREE.Mesh(
     boltGeo,
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xff6b35,
       emissive: 0xff4d1c,
       emissiveIntensity: 0.65,
@@ -649,7 +600,7 @@ function createWebhookBolt() {
 
   const halo = new THREE.Mesh(
     new THREE.TorusGeometry(0.56, 0.022, 16, 56),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xe0f2fe,
       emissive: 0x38bdf8,
       emissiveIntensity: 0.4,
@@ -670,7 +621,7 @@ function createMemoryLoop() {
   const group = new THREE.Group();
   const knot = new THREE.Mesh(
     new THREE.TorusKnotGeometry(0.32, 0.085, 72, 16, 2, 3),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xf1f5f9,
       emissive: 0x38bdf8,
       emissiveIntensity: 0.25,
@@ -716,7 +667,7 @@ function createSchedulerGear() {
 
   const gear = new THREE.Mesh(
     gearGeo,
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xe2e8f0,
       metalness: 0.95,
       roughness: 0.07,
@@ -729,7 +680,7 @@ function createSchedulerGear() {
 
   const coreGem = new THREE.Mesh(
     new THREE.SphereGeometry(0.11, 20, 20),
-    new THREE.MeshPhysicalMaterial({
+    toon({
       color: 0xff5a1f,
       emissive: 0xff4d1c,
       emissiveIntensity: 0.75,
@@ -767,16 +718,13 @@ export default function FloatingMLAICanvas({ progressRef }) {
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.28;
+    renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
-
-    const envRT = createStudioEnvironment(renderer);
-    scene.environment = envRT.texture;
 
     // Crisp studio lighting for metallic & glass materials
     const ambient = new THREE.AmbientLight(0xffffff, 1.0);
     scene.add(ambient);
+    rimLights(scene);
 
     const dirLight = new THREE.DirectionalLight(0xffffff, 2.4);
     dirLight.position.set(4, 6, 6);
@@ -805,6 +753,7 @@ export default function FloatingMLAICanvas({ progressRef }) {
       const group = createFn();
       const spec = ELEMENT_SPECS[index];
       setGroupOpacity(group, 0);
+      outline(group);
       scene.add(group);
       return {
         group,
@@ -1097,7 +1046,6 @@ export default function FloatingMLAICanvas({ progressRef }) {
       window.removeEventListener('resize', handleResize);
       document.body.style.userSelect = '';
       document.body.style.cursor = '';
-      envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

@@ -339,7 +339,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
       <div className="comic-stage-bg-lines" aria-hidden="true" />
 
       <div className="letter-direct-topbar">
-        <span className="comic-kicker-pill">COLONIAL POST // DIRECT DISPATCH</span>
+        <span className="comic-kicker-pill">04 // CONTACT · NIGHT POST</span>
         <button
           type="button"
           className="comic-back-link"
@@ -365,7 +365,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
               <div className="parchment-fold-h" aria-hidden="true" />
 
               <div className="parchment-header-meta">
-                <span className="parchment-postmark">COLONIAL POST // EXPRESS</span>
+                <span className="parchment-postmark">NIGHT POST // EXPRESS</span>
                 <span className="parchment-date">{formattedDate}</span>
               </div>
 

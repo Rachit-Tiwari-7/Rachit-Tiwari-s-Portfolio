@@ -6,10 +6,10 @@ import DotMatrixHero from './components/DotMatrixHero';
 import AboutMeSection from './components/AboutMeSection';
 import CurlingShowcase from './components/CurlingShowcase';
 import TechStackBlower from './components/TechStackBlower';
-import ProjectsComicBook from './components/ProjectsComicBook';
-import LetterContactPage from './components/LetterContactModal';
-import TrophyShelfPage from './components/TrophyShelfPage';
-import AboutSphereTestPage from './components/AboutSphereTestPage';
+const ProjectsComicBook = React.lazy(() => import('./components/ProjectsComicBook'));
+const LetterContactPage = React.lazy(() => import('./components/LetterContactModal'));
+const TrophyShelfPage = React.lazy(() => import('./components/TrophyShelfPage'));
+const AboutSphereTestPage = React.lazy(() => import('./components/AboutSphereTestPage'));
 import Footer from './components/Footer';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -23,11 +23,16 @@ function getViewFromHash() {
 }
 
 export default function App() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = React.useRef(null);
   const [view, setView] = useState(getViewFromHash);
 
   useEffect(() => {
     const onHashChange = () => {
-      setView(getViewFromHash());
+      const next = getViewFromHash();
+      setMenuOpen(false);
+      setView(next);
+      if (next !== 'home') window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -63,7 +68,7 @@ export default function App() {
 
   const navigateHomeSection = (sectionId) => {
     if (view !== 'home') {
-      window.history.replaceState(null, '', '#top');
+      window.history.pushState(null, '', '#top');
       setView('home');
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -85,26 +90,33 @@ export default function App() {
   };
 
   const openProjectsView = () => {
-    window.history.replaceState(null, '', '#projects');
+    window.history.pushState(null, '', '#projects');
     setView('projects');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openTrophiesView = () => {
-    window.history.replaceState(null, '', '#trophies');
+    window.history.pushState(null, '', '#trophies');
     setView('trophies');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openContactView = () => {
-    window.history.replaceState(null, '', '#contact');
+    window.history.pushState(null, '', '#contact');
     setView('contact');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   return (
     <div className="app-root" id="top">
-      <header className="top-nav">
+      <header className="top-nav" onKeyDown={event => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current.focus();
+        }
+      }} onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+      }}>
         <a
           href="#top"
           className="brand-mark"
@@ -127,7 +139,11 @@ export default function App() {
           RACHIT
         </a>
 
-        <div className="nav-actions">
+        <button ref={menuButton} className="menu-toggle pill-btn" type="button" aria-expanded={menuOpen} aria-controls="destinations" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? "CLOSE ×" : "MENU ☰"}
+        </button>
+        <nav id="destinations" className="nav-actions" data-open={menuOpen} onClick={() => setMenuOpen(false)}>
+          <a className="pill-btn pill-btn--ghost" aria-current={view === "about-test" ? "page" : undefined} href="#about-test">ABOUT</a>
           <button
             type="button"
             className="pill-btn pill-btn--ghost"
@@ -163,8 +179,9 @@ export default function App() {
           >
             LET&apos;S TALK
           </button>
-        </div>
+        </nav>
       </header>
+      <React.Suspense fallback={<div className="loading-scene" role="status">Loading…</div>}>
 
       {view === 'projects' ? (
         <ProjectsComicBook onBackToPortfolio={() => navigateHomeSection('top')} />
@@ -187,6 +204,7 @@ export default function App() {
           <Footer onOpenLetter={openContactView} />
         </>
       )}
+      </React.Suspense>
     </div>
   );
 }

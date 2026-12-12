@@ -64,7 +64,7 @@ export default function AboutMeSection() {
           <div className="about-washi about-washi--br" aria-hidden="true" />
 
           <div className="about-kicker-row">
-            <span className="about-kicker-pill">ABOUT ME // ORIGIN STORY</span>
+            <span className="about-kicker-pill">01 // ABOUT</span>
             <span className="about-issue-tag">LVL. 99 BUILDER</span>
           </div>
 

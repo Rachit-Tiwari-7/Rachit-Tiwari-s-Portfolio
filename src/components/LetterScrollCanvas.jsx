@@ -113,7 +113,7 @@ const FRAGMENT_SHADER = `
 
   void main() {
     vec4 tex = texture2D(uMap, vUv);
-    vec3 color = tex.rgb * vShade;
+    vec3 color = tex.rgb * mix(vec3(0.28,0.32,0.58), vec3(1.0), 0.5 * (step(0.56,vShade) + step(0.88,vShade)));
     gl_FragColor = vec4(color, tex.a * uOpacity);
   }
 `;
