@@ -1,0 +1,519 @@
+/* =========================================================
+   Vintage Colonial Letter, 3D Roll-Up & Carrier Pigeon (#contact)
+   ========================================================= */
+
+.letter-page-root--direct {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 86px 24px 36px;
+  background-color: var(--paper-cream);
+  background-image:
+    radial-gradient(rgba(22, 19, 17, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, #f5eedc 0%, #efe4cc 100%);
+  background-size: 20px 20px, 100% 100%;
+  color: var(--ink-dark);
+}
+
+.letter-direct-topbar {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.letter-direct-stage {
+  position: relative;
+  z-index: 8;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1600px;
+}
+
+.letter-three-canvas-wrap {
+  position: absolute;
+  inset: -24px -32px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.letter-three-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Single Original Parchment Shell: Clean handoff from Three.js 3D scroll --- */
+.parchment-scroll-shell {
+  position: relative;
+  z-index: 8;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.parchment-shell--unrolling {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.parchment-shell--compose {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.parchment-shell--rolling,
+.parchment-shell--fetching {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+/* --- Coffee-Stained Parchment Card --- */
+.parchment-letter-card {
+  position: relative;
+  width: min(620px, 92vw);
+  padding: 20px 28px 20px;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(124, 72, 26, 0.32) 0%, transparent 38%),
+    radial-gradient(circle at 88% 84%, rgba(108, 60, 18, 0.38) 0%, transparent 42%),
+    radial-gradient(circle at 76% 24%, rgba(154, 98, 44, 0.22) 0%, transparent 32%),
+    radial-gradient(ellipse at 50% 50%, #f1ddb4 0%, #e5c68f 64%, #cf9f5d 100%);
+  border: 4px solid #161311;
+  box-shadow: 10px 10px 0 #161311;
+  color: #161311;
+  overflow: hidden;
+}
+
+.parchment-coffee-stains {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 46px rgba(92, 50, 16, 0.42),
+    inset 0 0 12px rgba(70, 36, 10, 0.28);
+  background-image:
+    radial-gradient(circle at 84% 16%, transparent 24px, rgba(114, 66, 24, 0.14) 26px, transparent 30px),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 33px,
+      rgba(98, 62, 28, 0.12) 34px
+    );
+}
+
+.parchment-fold-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: linear-gradient(to right, rgba(88, 50, 18, 0.16), rgba(255, 246, 224, 0.28));
+  pointer-events: none;
+}
+
+.parchment-fold-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  height: 2px;
+  background: linear-gradient(to bottom, rgba(88, 50, 18, 0.15), rgba(255, 246, 224, 0.25));
+  pointer-events: none;
+}
+
+.parchment-header-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed rgba(22, 19, 17, 0.35);
+  margin-bottom: 10px;
+}
+
+.parchment-postmark {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  background: #161311;
+  color: #f4e2bd;
+  padding: 3px 9px;
+}
+
+.parchment-date {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 700;
+  color: #3d2814;
+}
+
+.parchment-salutation {
+  position: relative;
+  z-index: 1;
+  font-family: 'Dancing Script', cursive;
+  font-size: 28px;
+  font-weight: 700;
+  color: #163d86;
+  text-shadow: 0 0 1px rgba(22, 61, 134, 0.28);
+  margin-bottom: 6px;
+}
+
+.parchment-subject-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.parchment-field-label {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 16px;
+  color: #4b3118;
+}
+
+.parchment-cursive-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px dashed rgba(22, 61, 134, 0.45);
+  padding: 3px 4px;
+  font-family: 'Dancing Script', cursive;
+  font-size: 21px;
+  font-weight: 600;
+  color: #173f8a;
+  text-shadow: 0 0 0.8px rgba(23, 63, 138, 0.24);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.parchment-cursive-input:focus {
+  border-bottom-color: #173f8a;
+}
+
+.parchment-cursive-input::placeholder {
+  color: rgba(23, 63, 138, 0.45);
+}
+
+.parchment-cursive-textarea {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  background: rgba(255, 248, 232, 0.16);
+  border: 1.5px solid rgba(92, 54, 20, 0.26);
+  padding: 8px 12px;
+  font-family: 'Dancing Script', cursive;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #173f8a;
+  text-shadow: 0 0 0.8px rgba(23, 63, 138, 0.22);
+  outline: none;
+  margin-bottom: 10px;
+}
+
+.parchment-cursive-textarea:focus {
+  border-color: #173f8a;
+  background: rgba(255, 250, 238, 0.28);
+}
+
+.parchment-cursive-textarea::placeholder {
+  color: rgba(23, 63, 138, 0.45);
+}
+
+.parchment-signoff {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.parchment-yours {
+  font-family: 'Dancing Script', cursive;
+  font-size: 22px;
+  font-weight: 700;
+  color: #163d86;
+}
+
+.parchment-sign-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.parchment-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.parchment-send-btn {
+  flex: 1 1 220px;
+  background: #d62828;
+  color: #fdf9ef;
+  border: 3px solid #161311;
+  box-shadow: 4px 4px 0 #161311;
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.parchment-send-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #161311;
+}
+
+.parchment-copy-btn {
+  background: #fdf9ef;
+  color: #161311;
+  border: 3px solid #161311;
+  box-shadow: 4px 4px 0 #161311;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.parchment-copy-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  background: #fff3b0;
+}
+
+/* --- 3D Rolled Parchment Cylinder --- */
+.parchment-roll-cylinder--swoop {
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  top: 96%;
+  height: 48px;
+  opacity: 0;
+  z-index: 14;
+  pointer-events: none;
+  transform: translateY(-50%) translateZ(24px);
+  background: linear-gradient(
+    180deg,
+    #faecc8 0%,
+    #edd097 26%,
+    #d2a460 58%,
+    #9f6d31 86%,
+    #704819 100%
+  );
+  border: 3.5px solid #161311;
+  box-shadow:
+    0 6px 0 #161311,
+    0 16px 22px rgba(22, 19, 17, 0.35);
+  border-radius: 8px;
+}
+
+.parchment-roll-cap {
+  position: absolute;
+  top: -3.5px;
+  width: 28px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3.5px solid #161311;
+  background:
+    radial-gradient(circle at 50% 50%, #4d2c0e 0 3.5px, #f2d8a6 4px 8px, #683e18 8.5px 11.5px, #dfb878 12px 100%);
+  box-shadow: 2px 2px 0 #161311;
+}
+
+.parchment-roll-cap--left {
+  left: -12px;
+}
+
+.parchment-roll-cap--right {
+  right: -12px;
+}
+
+/* --- Carrier Pigeon Swoop & Flight --- */
+.pigeon-flight-wrap {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+  animation: pigeonSwoopFetch 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pigeonSwoopFetch {
+  0% {
+    opacity: 0;
+    transform: translate(-52vw, -28vh) scale(0.7) rotate(12deg);
+  }
+  36% {
+    opacity: 1;
+    transform: translate(-20px, -40px) scale(1.06) rotate(-4deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(12px, -30px) scale(1.08) rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(62vw, -44vh) scale(0.72) rotate(-18deg);
+  }
+}
+
+.pigeon-body-bob {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pigeon-svg {
+  width: 210px;
+  height: auto;
+  filter: drop-shadow(6px 6px 0 rgba(22, 19, 17, 0.85));
+}
+
+.pigeon-wing-front {
+  transform-origin: 100px 84px;
+  animation: wingFlapFront 0.22s ease-in-out infinite alternate;
+}
+
+.pigeon-wing-back {
+  transform-origin: 90px 78px;
+  animation: wingFlapBack 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes wingFlapFront {
+  from {
+    transform: rotate(-16deg) scaleY(0.95);
+  }
+  to {
+    transform: rotate(22deg) scaleY(1.04);
+  }
+}
+
+@keyframes wingFlapBack {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+.pigeon-carried-scroll {
+  opacity: 0;
+  animation: showCarriedScroll 0.08s linear 0.48s forwards;
+}
+
+@keyframes showCarriedScroll {
+  to {
+    opacity: 1;
+  }
+}
+
+.pigeon-sfx {
+  position: absolute;
+  top: -12px;
+  left: -24px;
+  background: #fff3b0;
+  color: #161311;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 2px 8px;
+  font-family: 'Shrikhand', cursive;
+  font-size: 11px;
+  transform: rotate(-10deg);
+}
+
+/* --- "MESSAGE SENT!" Comic Confirmation Card --- */
+.letter-sent-card {
+  width: min(520px, 92vw);
+  background: #fdf9ef;
+  border: 4px solid #161311;
+  box-shadow: 10px 10px 0 #161311;
+  padding: 28px 28px 26px;
+  text-align: center;
+  animation: sentCardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sentCardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.letter-sent-badge {
+  display: inline-block;
+  background: #15803d;
+  color: #fdf9ef;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 4px 12px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  margin-bottom: 12px;
+}
+
+.letter-sent-title {
+  margin: 0 0 8px;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #161311;
+  text-shadow: 3px 3px 0 #fff3b0;
+}
+
+.letter-sent-copy {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #3a332e;
+}
+
+.letter-sent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .letter-page-root--direct {
+    padding: 82px 16px 28px;
+  }
+
+  .parchment-letter-card {
+    padding: 20px 18px 18px;
+  }
+
+  .parchment-sign-fields {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
