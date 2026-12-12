@@ -39,9 +39,7 @@
 }
 .skyline {background:linear-gradient(169deg,var(--panel) 0 24%,var(--cobalt) 24% 53%,var(--coral) 53% 64%,var(--night) 64%)}
 .skyline::after {content:"";background:repeating-linear-gradient(transparent 0 3px,var(--ink) 3px 4px);opacity:.08}
-.street-sign {position:absolute;top:13%;right:2%;writing-mode:vertical-rl;
-  background:var(--mustard);border:var(--edge);box-shadow:5px 5px var(--coral),8px 8px var(--ink);
-  font:bold 28px sans-serif;padding:14px 7px;letter-spacing:.2em;rotate:4deg}
+
 .dot-hero-section {background:var(--night)}
 .dot-hero-name {
   font:900 clamp(76px,min(9.3vw,15vh),136px)/.84 var(--display);
@@ -74,7 +72,7 @@
 .dot-drag-fill {background:var(--cyan)}
 .paper-drag-handnote {background:var(--ink);color:var(--cream);font-size:10px;transform:none}
 .dot-hero-stage {gap:12px}
-@media(max-width:1100px){.street-sign{display:none}}
+
 @media(max-width:900px){
   .top-nav{padding:8px 10px;gap:8px}
   .nav-actions{gap:5px}
@@ -204,4 +202,71 @@
 @media(max-width:780px) {
   .trophy-detail-card {bottom:18px;max-height:55svh;overflow:auto}
   .trophy-detail-card ~ .trophy-bottom-bar {display:none}
+}
+
+/* The city is mounted once, underneath all hash views and pinned canvases. */
+.app-root {isolation:isolate}
+.app-root :is(.dot-hero-section,.motion-section,.about-comic-section,.sphere-test-root,
+.comic-projects-root,.trophy-page-root,.letter-page-root--direct,.tech-blower-section,
+.tech-blower-sticky,.paper-footer) {background:transparent}
+.app-root .skyline {position:fixed;z-index:-1;overflow:hidden;background:var(--ink)}
+.sky-paint {
+  position:absolute;inset:0;
+  background:linear-gradient(175deg,#182577 0%,#2e5bff 23%,#9364ce 35%,#ff6b78 48%,#ffcf83 59%,#252a64 74%);
+}
+.sky-paint,.skyline canvas,.sky-paint svg {transition:filter .55s,opacity .55s}
+.night-disc {
+  position:absolute;top:19%;left:47%;width:min(15vw,21vh);aspect-ratio:1;border-radius:50%;
+  background:var(--cream);box-shadow:0 0 0 8px #fff7e629,0 0 0 25px #fff7e610
+}
+.midnight .sky-paint {
+  background:radial-gradient(1px 1px at 13px 29px,#fff7e6 80%,transparent) 0 0/79px 131px,
+    radial-gradient(1px 1px at 28px 9px,#38e8e1 80%,transparent) 0 0/137px 91px,
+    linear-gradient(165deg,#0a0c2b 0%,#191967 35%,#1554cc 54%,#38e8e1 69%,#121435 78%);
+}
+.midnight .sky-paint svg {filter:hue-rotate(190deg);opacity:.52}
+.midnight .night-disc {background:var(--mint);clip-path:circle(50%);box-shadow:inset 2vw -1vw var(--cream)}
+.midnight canvas {filter:hue-rotate(20deg) saturate(1.2) brightness(.84)}
+.skyline::after {transition:opacity .4s;background:linear-gradient(#12143588,#121435dd 50%,#12143599),
+  repeating-linear-gradient(transparent 0 3px,var(--ink) 3px 4px)}
+.skyline.reading::after {opacity:.72}
+.skyline.reading::after {opacity:.65}
+.courier {
+  position:fixed;z-index:101;top:max(77px,11vh);left:55%;width:clamp(94px,10vw,145px);aspect-ratio:1;
+  translate:-50% 0;background:none;border:none;cursor:grab;touch-action:none;user-select:none;
+  transition:top .45s,left .45s,width .45s,transform .56s cubic-bezier(.22,1.28,.46,1);
+}
+.courier canvas {display:block;width:100%;height:100%;pointer-events:none}
+.courier.flying {transition:none;cursor:grabbing}
+.courier.flying span {display:none}
+.courier span {white-space:nowrap;
+  position:absolute;top:84%;left:50%;translate:-50%;padding:4px 8px;
+  border:2px solid var(--ink);background:var(--cyan);color:var(--ink);
+  font:700 10px var(--mono);letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:3px 3px var(--ink);opacity:0;pointer-events:none
+}
+.courier:hover span,.courier:focus-visible span {opacity:1}
+.courier.docked {left:calc(3vw + 166px);top:2px;width:62px}
+.app-root:has(.project-modal-backdrop) .courier {visibility:hidden}
+.hero-word,.hero-word-build {color:var(--cream);text-shadow:4px 4px var(--ink),7px 7px var(--cobalt);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.hero-word-build {color:var(--mustard)}
+.hero-sub {width:max-content;background:var(--cyan);color:var(--ink);border:var(--edge);box-shadow:var(--offset);padding:4px 12px}
+.corner-pill {background:var(--mustard);color:var(--ink);border-radius:3px;border:var(--edge);box-shadow:var(--offset)}
+.footer-meta {background:var(--night);border:2px solid var(--cyan);padding:20px;box-shadow:var(--offset)}
+.paper-footer-eyebrow,.footer-headline,.trophy-page-title,.tech-blower-title {text-shadow:2px 2px var(--ink),-2px -2px var(--ink)}
+@media(max-width:1000px) {
+  .courier.docked {left:calc(3vw + 130px);width:48px}
+}
+@media(max-width:900px){
+  .courier {left:17%;top:53svh;width:80px}
+  .courier.docked {left:140px;top:1px}
+}
+@media(max-width:670px){
+  .courier {left:14%;top:max(390px,53svh);width:70px}
+  .courier:not(.docked) span {left:0;translate:0}
+  .courier.docked {left:50%;width:58px;top:0}
+  .night-disc{width:28vw}
+}
+@media(prefers-reduced-motion:reduce){
+  .courier,.sky-paint,.skyline canvas,.sky-paint svg,.skyline::after {transition:none}
 }

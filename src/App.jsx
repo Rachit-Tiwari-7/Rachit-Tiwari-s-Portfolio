@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import Skyline from './components/Skyline';
 import DotMatrixHero from './components/DotMatrixHero';
 import AboutMeSection from './components/AboutMeSection';
 import CurlingShowcase from './components/CurlingShowcase';
@@ -109,6 +110,7 @@ export default function App() {
 
   return (
     <div className="app-root" id="top">
+      <Skyline home={view === "home"} />
       <header className="top-nav" onKeyDown={event => {
         if (event.key === "Escape" && menuOpen) {
           setMenuOpen(false);

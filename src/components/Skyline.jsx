@@ -1,5 +1,6 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import * as T from 'three';
+import {metropolis} from './Metropolis';
 import {palette} from '../utils/anime';
 
 // Batch the architecture by layer so all windows and trim share one draw call.
@@ -22,62 +23,32 @@ function blocks(build) {
   return batch;
 }
 
-function district(p) {
-  let seed = 87;
-  const random = () => (seed = seed * 16807 % 2147483647)/2147483647;
-  return blocks(box => {
-    for (let layer=0;layer<3;layer++) {
-      const z = -14 + layer*6;
-      for (let i=-14;i<=14;i++) {
-        const x = i*2.25;
-        const top = -3 + random()*6 + Math.min(5,Math.abs(x)*.4) - layer*1.6;
-        const base = [p.panel,p.night,p.ink][layer];
-        box(x,top-8,z,2.22,16,1.6,base);
-        box(x,top,z,2.32,.12,1.7,p.ink);
-        box(x-.4,top+.26,z,1,.5,.7,base);
-        box(x+.52,top+.65,z,.04,1.4,.08,p.ink);
-        box(x+.52,top+1.3,z,.08,.08,.08,p.coral);
-        for(let row=0;row<13;row++) {
-          for(let col=0;col<5;col++) {
-            if(random()<.39) continue;
-            const colors=[p.panel,p.cobalt,p.mint,p.coral,p.mustard];
-            box(x-.82+col*.39,top-.38-row*.55,z+.81,.26,.22,.03,colors[Math.floor(random()**3*5)]);
-          }
-        }
-      }
-    }
-    for(const side of [-1,1]) {
-      const x=side*8.6;
-      box(x,0,2,4,14,2,p.ink);
-      for(let i=-5;i<=5;i++) {
-        box(x,i*1.25,3,3.82,1.15,.08,p.panel);
-        box(x,i*1.25+.46,3.1,4,.08,.16,p.cobalt);
-        for(let j=0;j<4;j++) box(x+j*.9-1.33,i*1.25,3.1,.76,.66,.1,random()<.24?p.mint:p.night);
-      }
-      for(let j=0;j<3;j++){
-        const y=2.65-j*2.72;
-        const sx=side*(5.85+j*.23);
-        box(sx,y,3.4,.73,2.46,.42,p.ink);
-        box(sx,y,3.63,.6,2.28,.06,[p.coral,p.cyan,p.mustard][j]);
-        for(let k=0;k<6;k++) box(sx,y+.88-k*.35,3.68,k%2?.19:.38,.14,.04,p.ink);
-        for(const dy of [-.82,.82]) box(sx+side*.69,y+dy,3.2,.78,.09,.14,p.ink);
-      }
-    }
-  });
-}
-
-export default function Skyline() {
+export default function Skyline({home}) {
+  const drone=useRef(null), roll=useRef(-5000), night=useRef(false);
+  const [midnight,setMidnight]=useState(false);
+  const dragged=useRef(false);
+  function switchLights(event){
+    if(event.detail && dragged.current) return;
+    night.current=!night.current;
+    setMidnight(night.current);
+    roll.current=performance.now();
+  }
   const ref=useRef(null);
   useEffect(()=>{
     const canvas=ref.current, p=palette();
     if(!canvas.getContext('webgl2',{alpha:true,antialias:true})) return;
     const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(48,1,.1,60);
-    const city=district(p);
+    const city=metropolis(p,blocks);
     const bridge=blocks(box=>{
       box(0,-4.3,1,48,.65,.42,p.ink);
       box(0,-4,1.25,48,.06,.1,p.cyan);
-      for(let i=-10;i<=10;i++) box(i*2,-4.28,1.25,1.92,.27,.08,p.panel);
+      for(let i=-10;i<=10;i++) {
+        box(i*2,-4.28,1.25,1.92,.27,.08,p.panel);
+        box(i*2,-4.38,1.3,1.9,.036,.025,p.cobalt);
+        for(const dx of [-.87,.87]) box(i*2+dx,-4.22,1.31,.06,.06,.02,p.mint);
+        box(i*2,-4.86,1,.36,.85,.4,p.ink);
+      }
     });
     const train=blocks(box=>{
       for(let i=0;i<5;i++){
@@ -86,10 +57,23 @@ export default function Skyline() {
         box(x,0,.34,3.15,.76,.04,p.cream);
         box(x,-.24,.38,3.15,.13,.03,p.coral);
         box(x,.46,0,1.35,.13,.5,p.panel);
+        box(x,.37,.38,3.15,.06,.05,p.mustard);
+        for(const side of [-1,1]){
+          box(x+side*1.05,-.43,0,.55,.16,.5,p.ink);
+          box(x+side*1.06,-.06,.375,.46,.63,.015,p.panel);
+          box(x+side*1.06,-.06,.39,.39,.59,.015,p.mint);
+          box(x+side*1.06,-.06,.45,.018,.59,.01,p.ink);
+        }
         for(let j=0;j<7;j++){
-          const wx=x-1.29+j*.43;
+          if(j===1 || j===5) continue;
+          const wx=x+(j===0?-1.42:j===6?1.42:(j-3)*.5);
           box(wx,.1,.38,.37,.38,.05,p.ink);
           box(wx,.1,.42,.29,.29,.04,j%3?p.cobalt:p.cyan);
+          box(wx,.19,.45,.29,.03,.01,p.mint);
+          if((j+i)%3===0){
+            box(wx,.018,.45,.14,.12,.01,p.night);
+            box(wx,.1,.45,.095,.1,.01,p.night);
+          }
         }
       }
     });
@@ -97,7 +81,7 @@ export default function Skyline() {
     rail.add(bridge,train);
     rail.rotation.z=.062;
     train.position.set(-10,-3.48,1);
-    
+
     // A hovering courier with two independent rotors.
     const bot=new T.Group();
     bot.add(blocks(box=>{
@@ -124,74 +108,164 @@ export default function Skyline() {
       blade.position.set(side*.86,.69,0);
       bot.add(blade);
     }
-    scene.add(city,rail,bot);
-    const portrait=canvas.closest('.dot-hero-sticky').querySelector('.dot-circle-frame');
-    let baseY=0;
+    scene.add(city.group,rail);
+    // Keep the courier independent of the street camera and accessible over the pages.
+    const button=drone.current;
+    const botScene=new T.Scene();
+    const lens=new T.OrthographicCamera(-1.88,1.88,1.88,-1.88,.1,20);
+    lens.position.z=6;
+    const mini=new T.WebGLRenderer({canvas:button.querySelector('canvas'),alpha:true,antialias:true});
+    mini.setSize(256,256,false);
+    botScene.add(bot);
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    let frame,visible=false,tx=0,ty=0;
+    let drag=null;
+    function grab(e){
+      if(!e.isPrimary || e.button!==0) return;
+      dragged.current=false;
+      const bounds=button.getBoundingClientRect();
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:bounds.left,top:bounds.top,size:bounds.width};
+      button.setPointerCapture(e.pointerId);
+    }
+    function release(e){
+      if(drag?.id!==e.pointerId) return;
+      drag=null;
+      button.classList.remove("flying");
+      button.style.transform="";
+    }
+    button.addEventListener("pointerdown",grab);
+    button.addEventListener("lostpointercapture",release);
+    let frame,tx=0,ty=0,last=0,scroll=0,hover=false;
     function draw(t){
-      if(!motion.matches){
-        train.position.x=12-(t*.0024+20)%42;
-        camera.position.x+=(tx-camera.position.x)*.045;
-        camera.position.y+=(ty-camera.position.y)*.045;
-        camera.lookAt(0,0,-3);
+      const dt=Math.min(.08,(t-last)/1000);
+      last=t;
+      const time=motion.matches?0:t*.001;
+      const flight=motion.matches?1:Math.min(1,Math.max(0,(t-roll.current)/980));
+      const curve=flight*flight*(3-2*flight);
+      const lift=Math.sin(curve*Math.PI);
+      const blend=1-Math.exp(-dt*4);
+      scroll+=(scrollY/innerHeight-scroll)*blend;
+      camera.position.x+=((motion.matches?0:tx*.78+Math.sin(scroll*.65)*1.12)-camera.position.x)*blend;
+      camera.position.y+=((motion.matches?0:ty*.5+Math.sin(scroll*.52)*.95)-camera.position.y)*blend;
+      camera.lookAt(0,0,-3);
+      train.position.x=15-((time*2.7+23+(motion.matches?0:scroll*1.7))%47);
+      if(night.current) train.position.x=-train.position.x-13;
+      for(const [i,sign] of city.signs.entries()){
+        const pulse=.5+.5*Math.cos(time*2+i*2);
+        sign.material.color.setScalar(.83+.17*pulse);
       }
-      const time=motion.matches ? 0 : t*.001;
-      bot.position.y=baseY+.08*Math.sin(time*2);
-      bot.rotation.set(.22,.38+(motion.matches?0:tx*.3),-.13+.08*Math.sin(time*1.6));
-      bot.children[1].rotation.y=time*16;
-      bot.children[2].rotation.y=-time*16;
+      bot.rotation.set(.22-ty*.23,.36+tx*.63+curve*Math.PI*2,-.11+.08*Math.sin(time*2)+lift*.45);
+      bot.position.y=.12*Math.sin(time*2.8)+lift*.42;
+      bot.scale.setScalar(hover?1.09:1);
+      bot.children[1].rotation.y=time*17+curve*12;
+      bot.children[2].rotation.y=-bot.children[1].rotation.y;
       renderer.render(scene,camera);
+      mini.render(botScene,lens);
     }
     function tick(t){
-      draw(t);
-      if(visible && !motion.matches) frame=requestAnimationFrame(tick);
+      // Limit background work while other scroll-driven scenes are active.
+      if(t-last>=1000/40) draw(t);
+      frame=requestAnimationFrame(tick);
     }
     function refresh(){
       cancelAnimationFrame(frame);
-      if(visible) tick(performance.now());
+      if(document.hidden) return;
+      draw(performance.now());
+      if(!motion.matches) frame=requestAnimationFrame(tick);
     }
-    const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()});
-    intersection.observe(canvas);
     const resize=new ResizeObserver(()=>{
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w || !h) return;
-      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
       renderer.setSize(w,h,false);
       camera.aspect=w/h;
       camera.position.z=12;
-      const rect=portrait.getBoundingClientRect(), bounds=canvas.getBoundingClientRect();
-      const unit=12*Math.tan(24*Math.PI/180)/h;
-      bot.position.set((rect.left-bounds.left+rect.width*.14-w/2)*unit,0,6);
-      baseY=(h/2-rect.top+bounds.top-rect.height*.15)*unit;
-      bot.scale.setScalar(rect.width*unit*.12);
+      city.layout(w/h);
       camera.updateProjectionMatrix();
       refresh();
     });
     resize.observe(canvas);
-    resize.observe(portrait);
-    function move(e){tx=(e.clientX/innerWidth-.5)*1.8;ty=(.5-e.clientY/innerHeight)*.9}
+    function move(e){
+      if(drag && e.pointerId===drag.id){
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(Math.hypot(dx,dy)>5) dragged.current=true;
+        if(dragged.current){
+          const x=T.MathUtils.clamp(dx,-drag.left,innerWidth-drag.left-drag.size);
+          const y=T.MathUtils.clamp(dy,-drag.top,innerHeight-drag.top-drag.size);
+          button.classList.add("flying");
+          button.style.transform="translate("+x+"px,"+y+"px)";
+        }
+      }
+      if(motion.matches) return;
+      tx=(e.clientX/innerWidth-.5)*2;
+      ty=(.5-e.clientY/innerHeight)*2;
+      hover=button.contains(e.target);
+    }
     window.addEventListener('pointermove',move);
+    document.addEventListener('visibilitychange',refresh);
     motion.addEventListener('change',refresh);
+    button.addEventListener('click',refresh);
     return ()=>{
       window.removeEventListener('pointermove',move);
+      document.removeEventListener('visibilitychange',refresh);
       motion.removeEventListener('change',refresh);
+      button.removeEventListener('click',refresh);
       cancelAnimationFrame(frame);
+      button.removeEventListener("pointerdown",grab);
+      button.removeEventListener("lostpointercapture",release);
       resize.disconnect();
-      intersection.disconnect();
-      for(const mesh of [city,bridge,train,...bot.children]){
-        mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose();
-      }
+      const resources=new Set();
+      for(const world of [scene,botScene]) world.traverse(mesh=>{
+        if(!mesh.isMesh) return;
+        resources.add(mesh.geometry);
+        resources.add(mesh.material);
+        if(mesh.material.map) resources.add(mesh.material.map);
+        if(mesh.isInstancedMesh) resources.add(mesh);
+      });
+      resources.forEach(resource=>resource.dispose());
+      mini.dispose();
       renderer.dispose();
     };
   },[]);
-  return <div className="skyline" aria-hidden="true">
-    <canvas ref={ref}/>
-    <svg viewBox="0 0 1440 700" preserveAspectRatio="none">
-      <g fill="none" stroke="var(--ink)" strokeWidth="4">
-        <path d="M-20 10 Q420 250 1010 -30 M520 -40 Q1090 300 1480 20 M750 -15 Q1200 350 1470 130"/>
-        <path strokeWidth="2" d="M-20 25 Q420 280 1010 -30 M520 -30 Q1090 340 1480 20 M-10 260 Q220 200 400 -10"/>
-      </g>
-    </svg>
-  </div>
+
+  useEffect(()=>{
+    const button=drone.current;
+    const sky=ref.current.parentElement;
+    function dock(){
+      const atHero=home && window.scrollY<innerHeight*.5;
+      button.classList.toggle('docked',!atHero);
+      sky.classList.toggle('reading',!atHero);
+    }
+    dock();
+    window.addEventListener('scroll',dock,{passive:true});
+    window.addEventListener('resize',dock);
+    return ()=>{
+      window.removeEventListener('scroll',dock);
+      window.removeEventListener('resize',dock);
+    };
+  },[home,midnight]);
+
+  return <>
+    <div className={midnight?'skyline midnight':'skyline'} aria-hidden="true">
+      <div className="sky-paint">
+        <div className="night-disc"/>
+        <svg viewBox="0 0 1440 700" preserveAspectRatio="none">
+          <path fill="#ff937f" d="M0 240L120 224l81 3 68-26 50 1 40-30 96-8-40 19 61 2 44-11 100 5-190 30 60 2-201 30 83 6L0 308ZM1440 112l-180 22-23 20-118 12-37 17-121 18 84 2-251 43 216-15 430-46Z"/>
+          <path fill="#ffcf83" d="M0 271l416-52-57 17 57-2-416 63zM1440 164l-426 66 211-20 215-19zM540 295l278-47-36 12 81-3z"/>
+          <path fill="#ffd2a1" d="M0 320l823-88-156 26 79-2L0 356zM442 136l230-45-224 48z"/>
+        </svg>
+      </div>
+      <canvas ref={ref}/>
+      <svg viewBox="0 0 1440 700" preserveAspectRatio="none">
+        <g fill="none" stroke="var(--ink)" strokeWidth="3">
+          <path d="M-20 10 Q420 250 1010 -30 M520 -40 Q1090 300 1480 20 M750 -15 Q1200 350 1470 130"/>
+          <path strokeWidth="1.6" d="M-20 25 Q420 280 1010 -30 M520 -30 Q1090 340 1480 20 M-10 260 Q220 200 400 -10"/>
+        </g>
+      </svg>
+    </div>
+    <button ref={drone} className="courier" onClick={switchLights} type="button"
+      aria-description="Drag to fly, or activate to switch city lighting" aria-label="Midnight city lighting" aria-pressed={midnight}>
+      <canvas aria-hidden="true"/>
+      <span>{midnight?"Dusk":"Midnight"} · Drag to fly</span>
+    </button>
+  </>;
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Skyline from './Skyline';
+
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -201,8 +201,6 @@ export default function DotMatrixHero() {
           </defs>
         </svg>
 
-        <Skyline />
-        <span className="street-sign" aria-hidden="true">夜行線</span>
         <div className="dot-hero-layout">
           {/* Left: Paper-Craft Profile Copy */}
           <div className="dot-hero-copy">
