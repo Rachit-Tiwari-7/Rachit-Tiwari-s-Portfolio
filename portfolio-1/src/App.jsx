@@ -3,16 +3,26 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import DotMatrixHero from './components/DotMatrixHero';
-import AboutMeSection from './components/AboutMeSection';
+import { reducedMotion, useNearby } from './utils/performance';
 import CurlingShowcase from './components/CurlingShowcase';
-import TechStackBlower from './components/TechStackBlower';
-import ProjectsComicBook from './components/ProjectsComicBook';
-import LetterContactPage from './components/LetterContactModal';
-import TrophyShelfPage from './components/TrophyShelfPage';
+const TechStackBlower = React.lazy(() => import('./components/TechStackBlower'));
+const ProjectsComicBook = React.lazy(() => import('./components/ProjectsComicBook'));
+const LetterContactPage = React.lazy(() => import('./components/LetterContactModal'));
+const TrophyShelfPage = React.lazy(() => import('./components/TrophyShelfPage'));
 import AboutSphereTestPage from './components/AboutSphereTestPage';
 import Footer from './components/Footer';
 
 gsap.registerPlugin(ScrollTrigger);
+
+function StackSection() {
+  const sectionRef = React.useRef(null);
+  const nearby = useNearby(sectionRef);
+  return <section id="stack" className="tech-blower-section" ref={sectionRef}>
+    {nearby && <React.Suspense fallback={null}>
+      <TechStackBlower sectionRef={sectionRef} />
+    </React.Suspense>}
+  </section>;
+}
 
 function getViewFromHash() {
   if (window.location.hash === '#projects') return 'projects';
@@ -23,11 +33,17 @@ function getViewFromHash() {
 }
 
 export default function App() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = React.useRef(null);
+  const scroller = React.useRef(null);
   const [view, setView] = useState(getViewFromHash);
 
   useEffect(() => {
     const onHashChange = () => {
-      setView(getViewFromHash());
+      const next = getViewFromHash();
+      setMenuOpen(false);
+      setView(next);
+      if (next !== 'home') scroller.current?.scrollTo(0, { immediate: true });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -35,11 +51,16 @@ export default function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.25,
-      smoothWheel: true,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.115,
+      smoothWheel: !reducedMotion.matches,
+      syncTouch: false,
+      anchors: true,
     });
-
+    scroller.current = lenis;
+    const updateMotion = () => {
+      lenis.options.smoothWheel = !reducedMotion.matches;
+    };
+    reducedMotion.addEventListener('change', updateMotion);
     lenis.on('scroll', ScrollTrigger.update);
 
     const tick = (time) => {
@@ -50,6 +71,8 @@ export default function App() {
 
     return () => {
       gsap.ticker.remove(tick);
+      reducedMotion.removeEventListener('change', updateMotion);
+      scroller.current = null;
       lenis.destroy();
     };
   }, []);
@@ -62,49 +85,46 @@ export default function App() {
   }, [view]);
 
   const navigateHomeSection = (sectionId) => {
-    if (view !== 'home') {
-      window.history.replaceState(null, '', '#top');
-      setView('home');
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (sectionId === 'top') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-          }
-        });
+    const scroll = () => {
+      scroller.current?.resize();
+      scroller.current?.scrollTo(sectionId === 'top' ? 0 : '#' + sectionId, {
+        immediate: reducedMotion.matches,
       });
-      return;
-    }
-
-    if (sectionId === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-    }
+    };
+    if (view === 'home') return scroll();
+    window.history.pushState(null, '', '#top');
+    setView('home');
+    requestAnimationFrame(() => requestAnimationFrame(scroll));
   };
 
   const openProjectsView = () => {
     window.history.replaceState(null, '', '#projects');
     setView('projects');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scroller.current?.scrollTo(0, { immediate: true });
   };
 
   const openTrophiesView = () => {
     window.history.replaceState(null, '', '#trophies');
     setView('trophies');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scroller.current?.scrollTo(0, { immediate: true });
   };
 
   const openContactView = () => {
     window.history.replaceState(null, '', '#contact');
     setView('contact');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scroller.current?.scrollTo(0, { immediate: true });
   };
 
   return (
     <div className="app-root" id="top">
-      <header className="top-nav">
+      <header className="top-nav" onKeyDown={event => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current.focus();
+        }
+      }} onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+      }}>
         <a
           href="#top"
           className="brand-mark"
@@ -127,7 +147,11 @@ export default function App() {
           RACHIT
         </a>
 
-        <div className="nav-actions">
+        <button ref={menuButton} className="menu-toggle pill-btn" type="button" aria-expanded={menuOpen} aria-controls="destinations" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? "CLOSE ×" : "MENU ☰"}
+        </button>
+        <nav id="destinations" className="nav-actions" data-open={menuOpen} onClick={() => setMenuOpen(false)}>
+          <button type="button" className="pill-btn pill-btn--ghost" onClick={() => navigateHomeSection('about')}>ABOUT</button>
           <button
             type="button"
             className="pill-btn pill-btn--ghost"
@@ -163,9 +187,9 @@ export default function App() {
           >
             LET&apos;S TALK
           </button>
-        </div>
+        </nav>
       </header>
-
+      <React.Suspense fallback={<div role="status">Loading…</div>}>
       {view === 'projects' ? (
         <ProjectsComicBook onBackToPortfolio={() => navigateHomeSection('top')} />
       ) : view === 'trophies' ? (
@@ -178,15 +202,16 @@ export default function App() {
         <>
           <DotMatrixHero />
 
-          <AboutMeSection />
+          <AboutSphereTestPage embedded />
 
           <CurlingShowcase />
 
-          <TechStackBlower />
+          <StackSection />
 
           <Footer onOpenLetter={openContactView} />
         </>
       )}
+      </React.Suspense>
     </div>
   );
 }

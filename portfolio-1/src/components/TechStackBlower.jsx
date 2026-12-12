@@ -1,3 +1,4 @@
+import { visibleFrames, pixelRatio } from '../utils/performance';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -206,8 +207,7 @@ function easeInOutQuart(t) {
   return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 }
 
-export default function TechStackBlower() {
-  const sectionRef = useRef(null);
+export default function TechStackBlower({ sectionRef }) {
   const canvasWrapRef = useRef(null);
   const slotRefs = useRef({});
   const progressRef = useRef(0);
@@ -234,7 +234,7 @@ export default function TechStackBlower() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
@@ -352,6 +352,8 @@ export default function TechStackBlower() {
 
       camera.aspect = containerRect.width / containerRect.height;
       camera.updateProjectionMatrix();
+      // Offscreen scenes may not have rendered yet when slots are measured.
+      camera.updateMatrixWorld();
       renderer.setSize(containerRect.width, containerRect.height);
 
       const firstEl = slotRefs.current[TECH_STACK_ITEMS[0].id];
@@ -463,13 +465,11 @@ export default function TechStackBlower() {
     };
     window.addEventListener('resize', onResize);
 
-    let rafId = 0;
     let lastTime = performance.now();
     let smoothP = progressRef.current;
     const emitterPos = new THREE.Vector3(0, -4.6, 0);
 
     const animate = (now) => {
-      rafId = requestAnimationFrame(animate);
       if (!targetsReady) computeSlotTargets();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
@@ -545,10 +545,10 @@ export default function TechStackBlower() {
       renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const stopFrames = visibleFrames(container, animate);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopFrames();
       ro.disconnect();
       st.kill();
       window.removeEventListener('pointermove', onPointerMove);
@@ -567,7 +567,7 @@ export default function TechStackBlower() {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [sectionRef]);
 
   const grouped = TECH_CATEGORIES.map((cat) => ({
     ...cat,
@@ -575,7 +575,7 @@ export default function TechStackBlower() {
   }));
 
   return (
-    <section ref={sectionRef} className="tech-blower-section" id="stack">
+    <>
       {/* Hidden SVG filter for authentic dusty rough chalk strokes */}
       <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
         <defs>
@@ -656,6 +656,6 @@ export default function TechStackBlower() {
           )}
         </div>
       </div>
-    </section>
+    </>
   );
 }

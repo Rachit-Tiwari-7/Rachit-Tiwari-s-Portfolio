@@ -1,3 +1,4 @@
+import { visibleFrames, pixelRatio } from '../utils/performance';
 // @refresh reset
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -587,7 +588,7 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
     camera.lookAt(overviewLookAt);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -716,7 +717,6 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
     renderer.domElement.addEventListener('click', onPointerClick);
 
     const clock = new THREE.Clock();
-    let rafId = 0;
 
     const animate = () => {
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -761,9 +761,8 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       camera.lookAt(currentLookAt);
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
     };
-    rafId = requestAnimationFrame(animate);
+    const stopFrames = visibleFrames(container, animate);
 
     const handleResize = () => {
       if (!container) return;
@@ -771,13 +770,13 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopFrames();
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('click', onPointerClick);

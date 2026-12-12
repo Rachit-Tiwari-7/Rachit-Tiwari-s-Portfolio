@@ -1,3 +1,4 @@
+import { visibleFrames, pixelRatio, useNearby, reducedMotion } from '../utils/performance';
 // @refresh reset
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -164,9 +165,9 @@ function createKineticSphereTexture() {
   tex.anisotropy = 16;
   tex.wrapS = THREE.RepeatWrapping;
 
-  // Repaint once Google Fonts (Syne 800) finishes loading so canvas never falls back
+  // Repaint once the local display font finishes loading so canvas never falls back
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
+    document.fonts.load("800 48px Syne").then(() => {
       paintKineticSphereCanvas(canvas);
       tex.needsUpdate = true;
     });
@@ -184,8 +185,11 @@ function easeOutBackSoft(t) {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-export default function AboutSphereTestPage({ onBackToPortfolio }) {
+export default function AboutSphereTestPage({ onBackToPortfolio, embedded = false }) {
   const mountRef = useRef(null);
+  const nearby = useNearby(mountRef);
+  const active = nearby || !embedded;
+  const Root = embedded ? 'section' : 'main';
   const proseRef = useRef(null);
   const blankRefs = useRef({});
   const flyingRefs = useRef({});
@@ -209,7 +213,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
 
   useEffect(() => {
     const container = mountRef.current;
-    if (!container) return undefined;
+    if (!container || !active) return undefined;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
@@ -223,7 +227,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
@@ -324,7 +328,6 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
     let explodeTime = 0;
     let reformTime = 1;
     const clock = new THREE.Clock();
-    let rafId = 0;
 
     const animate = () => {
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -346,7 +349,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
         backSphereMat.opacity = 0.11 * Math.min(1, reformTime * 1.4);
 
         // Smooth continuous 3D spin + subtle pointer tilt
-        sphereMesh.rotation.y += 0.36 * dt;
+        if (!reducedMotion.matches) sphereMesh.rotation.y += 0.36 * dt;
         sphereMesh.rotation.x += (0.18 - pointerY * 0.22 - sphereMesh.rotation.x) * Math.min(1, dt * 4);
         sphereMesh.rotation.z += (-0.22 + pointerX * 0.14 - sphereMesh.rotation.z) * Math.min(1, dt * 4);
       } else {
@@ -401,9 +404,8 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
     };
-    rafId = requestAnimationFrame(animate);
+    const stopFrames = visibleFrames(container, animate, true);
 
     const handleResize = () => {
       if (!container) return;
@@ -411,13 +413,14 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      clearTimeout(boomTimerRef.current);
+      stopFrames();
       cancelAnimationFrame(flightRafRef.current);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -434,9 +437,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [active]);
 
-  const handleExplodeSphere = useCallback(() => {
+  const handleExplodeSphere = useCallback((manual = true) => {
     if (phaseRef.current !== 'sphere') return;
     const container = mountRef.current;
     if (!container) return;
@@ -493,6 +496,14 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
       };
     });
 
+    if (reducedMotion.matches || proseRef.current?.getBoundingClientRect().bottom < 0) {
+      setFilledMap(Object.fromEntries(flights.map(item => [item.id, true])));
+      phaseRef.current = 'filled';
+      setPhase('filled');
+      if (manual && proseRef.current?.getBoundingClientRect().top > innerHeight * .6)
+        proseRef.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+      return;
+    }
     phaseRef.current = 'exploding';
     setPhase('exploding');
     setBoomActive(true);
@@ -561,6 +572,8 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
         setFlyingWords([]);
         phaseRef.current = 'filled';
         setPhase('filled');
+        if (manual && proseRef.current?.getBoundingClientRect().top > innerHeight * .6)
+          proseRef.current.scrollIntoView({block: 'start', behavior:'smooth'});
       }
     };
 
@@ -586,7 +599,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
       trigger: triggerEl,
       start: 'top 68%',
       onEnter: () => {
-        handleExplodeSphere();
+        handleExplodeSphere(false);
       },
       onLeaveBack: () => {
         handleReform();
@@ -618,16 +631,16 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
   };
 
   return (
-    <main className="sphere-test-root" id="about-test">
+    <Root className="sphere-test-root" id={embedded ? "about" : "about-test"}>
       <div className="sphere-test-topbar">
-        <span className="comic-kicker-pill">ISOLATED PROTOTYPE // 3D TEXT SPHERE</span>
-        <button
+        <span className="comic-kicker-pill">01 // ABOUT · WORD SPHERE</span>
+        {!embedded && <button
           type="button"
           className="comic-back-link"
           onClick={onBackToPortfolio}
         >
           ← BACK TO PORTFOLIO
-        </button>
+        </button>}
       </div>
 
       {/* Vertical Scroll Stage: Sphere up top -> BOOM! on scroll -> About Me below */}
@@ -637,7 +650,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
           <div
             className={`sphere-canvas-mount ${phase === 'sphere' ? 'is-clickable' : ''}`}
             ref={mountRef}
-            onClick={handleExplodeSphere}
+            onClick={() => handleExplodeSphere()}
             role={phase === 'sphere' ? 'button' : undefined}
             tabIndex={phase === 'sphere' ? 0 : undefined}
             onKeyDown={(e) => {
@@ -655,7 +668,7 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
             <button
               type="button"
               className="sphere-cta-pill"
-              onClick={handleExplodeSphere}
+              onClick={() => handleExplodeSphere()}
             >
               SCROLL DOWN OR CLICK TO BOOM ↓
             </button>
@@ -707,6 +720,6 @@ export default function AboutSphereTestPage({ onBackToPortfolio }) {
           {fw.text}
         </span>
       ))}
-    </main>
+    </Root>
   );
 }

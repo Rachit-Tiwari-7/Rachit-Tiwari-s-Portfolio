@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import CurvedRibbonCanvas from './CurvedRibbonCanvas';
+import { useNearby } from '../utils/performance';
+const CurvedRibbonCanvas = React.lazy(() => import('./CurvedRibbonCanvas'));
 import DotMatrixBackground from './DotMatrixBackground';
 import CurlingGuideSvg from './CurlingGuideSvg';
 
@@ -13,6 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
  */
 export default function CurlingShowcase() {
   const sectionRef = useRef(null);
+  const nearby = useNearby(sectionRef, 1250);
   const progressRef = useRef(0);
   const [progress, setProgress] = useState(0);
   const [selectedPreview, setSelectedPreview] = useState(null);
@@ -109,10 +111,12 @@ export default function CurlingShowcase() {
             </div>
           </div>
 
+          {nearby && <React.Suspense fallback={null}>
           <CurvedRibbonCanvas
             progressRef={progressRef}
             onSelectCard={handleSelectCard}
           />
+          </React.Suspense>}
 
           <div className="corner-cta">
             <a
@@ -172,7 +176,7 @@ export default function CurlingShowcase() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="project-modal-tape" aria-hidden="true" />
-              <div className="project-modal-img-frame">
+              <div className="project-modal-img-frame" style={{ background: "center / cover url(" + selectedPreview.preview + ")" }}>
                 <img
                   src={card.imageUrl}
                   alt={card.title}

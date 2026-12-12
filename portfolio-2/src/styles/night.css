@@ -212,12 +212,12 @@
 .app-root .skyline {position:fixed;z-index:-1;overflow:hidden;background:var(--ink)}
 .sky-paint {
   position:absolute;inset:0;
-  background:linear-gradient(175deg,#182577 0%,#2e5bff 23%,#9364ce 35%,#ff6b78 48%,#ffcf83 59%,#252a64 74%);
+  background:linear-gradient(175deg,#2673ed 0%,#46bdf1 24%,#88e5ed 38%,#fff1bb 52%,#ffb464 65%,#4271da 80%);
 }
 .sky-paint,.skyline canvas,.sky-paint svg {transition:filter .55s,opacity .55s}
 .night-disc {
   position:absolute;top:19%;left:47%;width:min(15vw,21vh);aspect-ratio:1;border-radius:50%;
-  background:var(--cream);box-shadow:0 0 0 8px #fff7e629,0 0 0 25px #fff7e610
+  background:#fffbcc;box-shadow:0 0 0 8px #fff7e64d,0 0 0 25px #fff7e610
 }
 .midnight .sky-paint {
   background:radial-gradient(1px 1px at 13px 29px,#fff7e6 80%,transparent) 0 0/79px 131px,
@@ -227,10 +227,7 @@
 .midnight .sky-paint svg {filter:hue-rotate(190deg);opacity:.52}
 .midnight .night-disc {background:var(--mint);clip-path:circle(50%);box-shadow:inset 2vw -1vw var(--cream)}
 .midnight canvas {filter:hue-rotate(20deg) saturate(1.2) brightness(.84)}
-.skyline::after {transition:opacity .4s;background:linear-gradient(#12143588,#121435dd 50%,#12143599),
-  repeating-linear-gradient(transparent 0 3px,var(--ink) 3px 4px)}
-.skyline.reading::after {opacity:.72}
-.skyline.reading::after {opacity:.65}
+
 .courier {
   position:fixed;z-index:101;top:max(77px,11vh);left:55%;width:clamp(94px,10vw,145px);aspect-ratio:1;
   translate:-50% 0;background:none;border:none;cursor:grab;touch-action:none;user-select:none;

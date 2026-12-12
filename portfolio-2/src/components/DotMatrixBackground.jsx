@@ -1,3 +1,4 @@
+import { visibleFrames } from '../utils/performance';
 import React, { useEffect, useRef } from 'react';
 import { createNoise3D } from 'simplex-noise';
 
@@ -30,11 +31,9 @@ export default function DotMatrixBackground({ dotRgb = '255, 255, 255' }) {
     window.addEventListener('resize', handleResize);
     window.addEventListener('pointermove', handleMove);
 
-    let rafId = 0;
     const startTime = performance.now();
 
     const render = (now) => {
-      rafId = requestAnimationFrame(render);
       const t = (now - startTime) * 0.00035;
       ctx.clearRect(0, 0, width, height);
 
@@ -64,10 +63,10 @@ export default function DotMatrixBackground({ dotRgb = '255, 255, 255' }) {
       }
     };
 
-    rafId = requestAnimationFrame(render);
+    const stopFrames = visibleFrames(canvas, render, true);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopFrames();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handleMove);
     };

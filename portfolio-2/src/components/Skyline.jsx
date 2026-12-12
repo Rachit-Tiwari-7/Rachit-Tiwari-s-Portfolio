@@ -1,3 +1,4 @@
+import { quality, pixelRatio } from '../utils/performance';
 import {useEffect, useRef, useState} from 'react';
 import * as T from 'three';
 import {metropolis} from './Metropolis';
@@ -134,6 +135,7 @@ export default function Skyline({home}) {
     }
     button.addEventListener("pointerdown",grab);
     button.addEventListener("lostpointercapture",release);
+    let drift=0;
     let frame,tx=0,ty=0,last=0,scroll=0,hover=false;
     function draw(t){
       const dt=Math.min(.08,(t-last)/1000);
@@ -143,8 +145,10 @@ export default function Skyline({home}) {
       const curve=flight*flight*(3-2*flight);
       const lift=Math.sin(curve*Math.PI);
       const blend=1-Math.exp(-dt*4);
-      scroll+=(scrollY/innerHeight-scroll)*blend;
-      camera.position.x+=((motion.matches?0:tx*.78+Math.sin(scroll*.65)*1.12)-camera.position.x)*blend;
+      const delta = scrollY/innerHeight-scroll;
+      drift += (T.MathUtils.clamp(delta, -.5, .5) - drift) * blend;
+      scroll += delta * blend;
+      camera.position.x+=((motion.matches?0:tx*.78+drift*.55+Math.sin(scroll*.65)*1.12)-camera.position.x)*blend;
       camera.position.y+=((motion.matches?0:ty*.5+Math.sin(scroll*.52)*.95)-camera.position.y)*blend;
       camera.lookAt(0,0,-3);
       train.position.x=15-((time*2.7+23+(motion.matches?0:scroll*1.7))%47);
@@ -163,7 +167,7 @@ export default function Skyline({home}) {
     }
     function tick(t){
       // Limit background work while other scroll-driven scenes are active.
-      if(t-last>=1000/40) draw(t);
+      if(t-last>=1000/quality.fps-1) draw(t);
       frame=requestAnimationFrame(tick);
     }
     function refresh(){
@@ -175,7 +179,7 @@ export default function Skyline({home}) {
     const resize=new ResizeObserver(()=>{
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w || !h) return;
-      renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
+      renderer.setPixelRatio(Math.min(pixelRatio(),1.45));
       renderer.setSize(w,h,false);
       camera.aspect=w/h;
       camera.position.z=12;
@@ -229,11 +233,9 @@ export default function Skyline({home}) {
 
   useEffect(()=>{
     const button=drone.current;
-    const sky=ref.current.parentElement;
     function dock(){
       const atHero=home && window.scrollY<innerHeight*.5;
       button.classList.toggle('docked',!atHero);
-      sky.classList.toggle('reading',!atHero);
     }
     dock();
     window.addEventListener('scroll',dock,{passive:true});

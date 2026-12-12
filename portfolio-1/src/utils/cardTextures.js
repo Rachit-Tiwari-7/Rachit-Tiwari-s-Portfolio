@@ -1,3 +1,4 @@
+import { quality } from './performance';
 import * as THREE from 'three';
 
 /**
@@ -151,14 +152,22 @@ function drawComicPhotoCard(ctx, w, h, pad, artW, artH, index, img) {
   ctx.restore();
 }
 
+const previews = import.meta.glob('../assets/preview/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
+export function previewUrl(card) {
+  return previews['../assets/preview/' + card.imageUrl.split('/').pop()];
+}
+
 export function createCardTextures() {
   return PORTFOLIO_CARDS.map((card, index) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = 1116;
+    const w = 2048, h = 1116;
+    canvas.width = quality.texture;
+    canvas.height = Math.round(quality.texture * h / w);
     const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.scale(canvas.width / w, canvas.height / h);
     const pad = 38;
     const artW = w - pad * 2;
     const artH = h - pad * 2;
@@ -169,7 +178,7 @@ export function createCardTextures() {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.magFilter = THREE.LinearFilter;
-    texture.anisotropy = 16;
+    texture.anisotropy = 4;
     texture.needsUpdate = true;
 
     const img = new Image();
@@ -178,7 +187,12 @@ export function createCardTextures() {
       drawComicPhotoCard(ctx, w, h, pad, artW, artH, index, img);
       texture.needsUpdate = true;
     };
-    img.src = card.imageUrl;
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = card.imageUrl;
+    };
+    img.src = previewUrl(card);
+    texture.addEventListener('dispose', () => { img.onload = img.onerror = null; });
 
     return texture;
   });

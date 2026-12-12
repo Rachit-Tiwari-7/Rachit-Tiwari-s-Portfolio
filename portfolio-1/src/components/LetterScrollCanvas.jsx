@@ -1,3 +1,4 @@
+import { visibleFrames, pixelRatio } from '../utils/performance';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -139,7 +140,7 @@ export default function LetterScrollCanvas({ scrollStateRef }) {
     camera.position.set(0, 0, 6.2);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
@@ -165,7 +166,6 @@ export default function LetterScrollCanvas({ scrollStateRef }) {
     const mesh = new THREE.Mesh(geometry, material);
     scene.add(mesh);
 
-    let rafId = 0;
     const renderLoop = () => {
       const state = scrollStateRef.current;
       material.uniforms.uUnroll.value = state.unroll;
@@ -180,9 +180,8 @@ export default function LetterScrollCanvas({ scrollStateRef }) {
       mesh.scale.setScalar(state.scale || 1);
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(renderLoop);
     };
-    rafId = requestAnimationFrame(renderLoop);
+    const stopFrames = visibleFrames(container, renderLoop);
 
     const handleResize = () => {
       if (!container) return;
@@ -190,13 +189,13 @@ export default function LetterScrollCanvas({ scrollStateRef }) {
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopFrames();
       window.removeEventListener('resize', handleResize);
       geometry.dispose();
       material.dispose();

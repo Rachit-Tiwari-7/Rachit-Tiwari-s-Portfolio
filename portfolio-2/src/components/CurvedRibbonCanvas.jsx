@@ -1,6 +1,7 @@
+import { visibleFrames, pixelRatio, saveData } from '../utils/performance';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { createCardTextures, PORTFOLIO_CARDS } from '../utils/cardTextures';
+import { createCardTextures, PORTFOLIO_CARDS, previewUrl } from '../utils/cardTextures';
 
 const VERTEX_SHADER = `
   uniform float uCurve;
@@ -55,13 +56,12 @@ const FRAGMENT_SHADER = `
 
     // Subtle chromatic shift proportional to scroll velocity
     float shift = clamp(abs(uVelocity) * 0.012, 0.0, 0.009);
-    float r = texture2D(uTexture, vUv + vec2(shift, 0.0)).r;
-    float g = texture2D(uTexture, vUv).g;
-    float b = texture2D(uTexture, vUv - vec2(shift, 0.0)).b;
-    float a = texture2D(uTexture, vUv).a;
-
-    vec3 col = vec3(r, g, b) * (1.0 + uHover * 0.06);
-    gl_FragColor = vec4(col, a * alpha * uOpacity);
+    vec4 sampleColor = texture2D(uTexture, vUv);
+    if (shift > 0.0001) {
+      sampleColor.r = texture2D(uTexture, vUv + vec2(shift, 0.0)).r;
+      sampleColor.b = texture2D(uTexture, vUv - vec2(shift, 0.0)).b;
+    }
+    gl_FragColor = vec4(sampleColor.rgb * (1.0 + uHover * 0.06), sampleColor.a * alpha * uOpacity);
   }
 `;
 
@@ -111,7 +111,7 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
 
@@ -181,6 +181,18 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
     const pointer = new THREE.Vector2(-99, -99);
     const normMouse = { x: 0, y: 0, sx: 0, sy: 0 };
     let hoveredIndex = -1;
+    let prefetchTimer;
+    const requested = new Set();
+    function queueFullSize(index) {
+      clearTimeout(prefetchTimer);
+      if (saveData || index < 0 || requested.has(index)) return;
+      prefetchTimer = setTimeout(() => {
+        requested.add(index);
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = PORTFOLIO_CARDS[index].imageUrl;
+      }, 450);
+    }
     let smoothP = progressRef.current;
 
     const handlePointerMove = (e) => {
@@ -194,15 +206,18 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       const hits = raycaster.intersectObjects(meshes);
       if (hits.length > 0 && hits[0].object.material.uniforms.uOpacity.value > 0.25) {
         const hitMesh = hits[0].object;
+        if (hoveredIndex !== hitMesh.userData.index) queueFullSize(hitMesh.userData.index);
         hoveredIndex = hitMesh.userData.index;
         container.style.cursor = 'pointer';
       } else if (hoveredIndex !== -1) {
+        queueFullSize(-1);
         hoveredIndex = -1;
         container.style.cursor = 'default';
       }
     };
 
     const handlePointerLeave = () => {
+      queueFullSize(-1);
       hoveredIndex = -1;
       container.style.cursor = 'default';
       normMouse.x = 0;
@@ -241,6 +256,7 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
         });
         onSelectCard({
           card: PORTFOLIO_CARDS[idx],
+          preview: previewUrl(PORTFOLIO_CARDS[idx]),
           index: idx,
           originRect: {
             left: minX,
@@ -252,7 +268,7 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       }
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
+    container.addEventListener('pointermove', handlePointerMove);
     container.addEventListener('pointerleave', handlePointerLeave);
     container.addEventListener('click', handleClick);
 
@@ -260,16 +276,14 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       if (!container) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', handleResize);
 
-    let rafId = 0;
     let smoothVel = 0;
     let lastTime = performance.now();
     const animate = (now) => {
-      rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
 
@@ -291,7 +305,7 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       const headU = lerp(0.08, 1.66, tSweep);
 
       // Responsive 4x3 grid sizing (12 cards: 4 columns x 3 rows)
-      const gScale = Math.min(0.88, Math.max(0.38, camera.aspect * 0.51));
+      const gScale = Math.min(0.88, camera.aspect * 0.51);
       const colSpacing = 3.36 * gScale;
       const rowSpacing = 2.02 * gScale;
 
@@ -360,11 +374,12 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const stopFrames = visibleFrames(container, animate);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('pointermove', handlePointerMove);
+      clearTimeout(prefetchTimer);
+      stopFrames();
+      container.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('pointerleave', handlePointerLeave);
       container.removeEventListener('click', handleClick);

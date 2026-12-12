@@ -1,3 +1,5 @@
+import portrait from '../assets/IRL-bg.webp';
+import comic from '../assets/comic.webp';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -18,7 +20,7 @@ function drawPortraitFrame(ctx, img, w, h) {
 }
 
 /**
- * Draws /images/IRL-bg.png uncropped onto an offscreen canvas,
+ * Draws the IRL portrait uncropped onto an offscreen canvas,
  * then renders a crisp ink-on-paper halftone dot-matrix portrait.
  */
 function renderDotMatrixPortrait(canvas, img) {
@@ -92,20 +94,23 @@ export default function DotMatrixHero() {
   const isDraggingRef = useRef(false);
   const manualLockRef = useRef(false);
 
-  // Load transparent PNG cutouts and render all 3 layers with identical canvas framing
+  // Load transparent WebP cutouts and render all 3 layers with identical canvas framing
   useEffect(() => {
     const irlImg = new Image();
-    irlImg.src = '/images/IRL-bg.png';
+    irlImg.fetchPriority = 'high';
     irlImg.onload = () => {
       renderDotMatrixPortrait(dotCanvasRef.current, irlImg);
       renderCutoutCanvas(irlCanvasRef.current, irlImg);
     };
 
     const comicImg = new Image();
-    comicImg.src = '/images/comic.png';
+    comicImg.fetchPriority = 'low';
     comicImg.onload = () => {
       renderCutoutCanvas(comicCanvasRef.current, comicImg);
     };
+    irlImg.src = portrait;
+    comicImg.src = comic;
+    return () => { irlImg.onload = comicImg.onload = null; };
   }, []);
 
   // Scroll-driven triple transition (Dot Matrix -> IRL -> Comic)
