@@ -1,0 +1,1395 @@
+/* =========================================================
+   JoJo-Style Hard-Edged 3D Comic Book Projects Page
+   ========================================================= */
+
+.comic-projects-root {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--paper-cream);
+  background-image:
+    radial-gradient(rgba(22, 19, 17, 0.1) 1.25px, transparent 1.25px),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(22, 19, 17, 0.025) 0 2px,
+      transparent 2px 24px
+    );
+  background-size: 16px 16px, 100% 100%;
+  color: var(--ink-dark);
+}
+
+/* Top Intro Banner */
+.comic-projects-intro {
+  padding: 112px 36px 48px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.comic-intro-grid {
+  background: var(--paper-card);
+  border: 4px solid var(--ink-dark);
+  box-shadow: 10px 10px 0 var(--ink-dark);
+  padding: 34px 38px;
+  position: relative;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 22px) 0,
+    100% 22px,
+    100% 100%,
+    22px 100%,
+    0 calc(100% - 22px)
+  );
+}
+
+.comic-intro-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.comic-kicker-pill {
+  display: inline-block;
+  background: var(--ink-dark);
+  color: #fff3b0;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 6px 14px;
+  border: 2px solid var(--ink-dark);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.comic-back-link {
+  background: var(--paper-cream);
+  color: var(--ink-dark);
+  border: 2.5px solid var(--ink-dark);
+  box-shadow: 3px 3px 0 var(--ink-dark);
+  padding: 7px 14px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.comic-back-link:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink-dark);
+  background: #fff3b0;
+}
+
+.comic-intro-headline {
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  font-size: clamp(32px, 5.2vw, 64px);
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.comic-intro-headline span {
+  color: var(--ink-crimson);
+  text-shadow: 4px 4px 0 var(--ink-dark);
+}
+
+.comic-intro-lead {
+  max-width: 680px;
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 22px;
+}
+
+.comic-scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink-crimson);
+  color: #fdf9ef;
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 9px 18px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.comic-scroll-arrow {
+  font-size: 14px;
+  animation: comicBounce 1.2s infinite ease-in-out;
+}
+
+@keyframes comicBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* =========================================================
+   3D Scroll-Driven Comic Book Stage (Top-Down -> Flat Open)
+   ========================================================= */
+.comic-book-scroll-track {
+  position: relative;
+  height: 720vh;
+  width: 100%;
+}
+
+.comic-book-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 76px 24px 64px;
+}
+
+.comic-stage-bg-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(22, 19, 17, 0.035) 0deg 1.2deg,
+      transparent 1.2deg 9deg
+    );
+  mask-image: radial-gradient(circle at 50% 50%, transparent 26%, black 75%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 26%, black 75%);
+}
+
+.comic-perspective-wrap {
+  position: relative;
+  width: min(1080px, 92vw);
+  height: min(590px, 68vh);
+  perspective: 2200px;
+  perspective-origin: 50% 48%;
+  z-index: 2;
+}
+
+.comic-book {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* 3D Book Thickness Edges (visible when closed & tilted top-down) */
+.comic-book-spine-3d {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 28px;
+  height: 100%;
+  background: linear-gradient(90deg, #161311, #2e2926, #161311);
+  border: 3px solid #161311;
+  transform-origin: left center;
+  transform: rotateY(-90deg) translateX(-28px);
+  pointer-events: none;
+}
+
+.comic-book-pages-edge-3d {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 26px;
+  height: calc(100% - 8px);
+  background: repeating-linear-gradient(
+    90deg,
+    #fdf9ef 0 2px,
+    #d6cbb3 2px 4px
+  );
+  border: 2.5px solid #161311;
+  transform-origin: right center;
+  transform: rotateY(90deg);
+  pointer-events: none;
+}
+
+.comic-book-bottom-3d {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  height: 26px;
+  background: repeating-linear-gradient(
+    0deg,
+    #fdf9ef 0 2px,
+    #d6cbb3 2px 4px
+  );
+  border: 3px solid #161311;
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  pointer-events: none;
+}
+
+/* Stationary Boards */
+.comic-board-left,
+.comic-board-right {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: var(--paper-card);
+  border: 4px solid var(--ink-dark);
+  box-shadow: 12px 12px 0 var(--ink-dark);
+}
+
+.comic-board-left {
+  left: 0;
+  background: #161311;
+  display: flex;
+  align-items: flex-end;
+  padding: 18px;
+  z-index: 5;
+}
+
+.comic-board-inside {
+  color: rgba(253, 249, 239, 0.35);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.comic-board-right {
+  right: 0;
+  z-index: 10;
+}
+
+/* Turning Leaves */
+.comic-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.comic-leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--paper-card);
+  border: 4px solid var(--ink-dark);
+  overflow: hidden;
+}
+
+.comic-leaf-face--front {
+  box-shadow: 10px 10px 0 var(--ink-dark);
+}
+
+.comic-leaf-face--back {
+  transform: rotateY(180deg);
+  box-shadow: -10px 10px 0 var(--ink-dark);
+}
+
+.comic-spine-gutter {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 19, 17, 0.2) 0%,
+    rgba(22, 19, 17, 0.04) 50%,
+    rgba(22, 19, 17, 0.2) 100%
+  );
+  pointer-events: none;
+  z-index: 90;
+}
+
+/* =========================================================
+   JoJo Pinching Manga Hand Overlay
+   ========================================================= */
+.jojo-hand-overlay {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 195px;
+  height: 160px;
+  margin-left: -97px;
+  margin-top: -80px;
+  pointer-events: none;
+  z-index: 140;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(6px 6px 0 rgba(22, 19, 17, 0.85));
+}
+
+.jojo-hand-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.jojo-hand-sfx {
+  position: absolute;
+  top: -10px;
+  right: 12px;
+  background: #fff3b0;
+  color: #161311;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: skewX(-12deg);
+}
+
+/* =========================================================
+   Hard-Edged Comic Cover (Leaf 0 Front)
+   ========================================================= */
+.comic-cover-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #161311;
+  color: #fdf9ef;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.comic-cover-speedlines {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      -28deg,
+      rgba(214, 40, 40, 0.18) 0 4px,
+      transparent 4px 22px
+    ),
+    radial-gradient(rgba(253, 249, 239, 0.1) 1.4px, transparent 1.4px);
+  background-size: 100% 100%, 14px 14px;
+  pointer-events: none;
+}
+
+.comic-cover-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.comic-cover-issue {
+  background: #fff3b0;
+  color: #161311;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 6px 12px;
+  border: 2.5px solid #161311;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.comic-cover-price {
+  background: var(--ink-crimson);
+  color: #fdf9ef;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 6px 12px;
+  border: 2.5px solid #fdf9ef;
+}
+
+.comic-cover-emblem {
+  position: relative;
+  z-index: 2;
+  background: var(--paper-card);
+  color: var(--ink-dark);
+  border: 4px solid var(--ink-dark);
+  box-shadow: 10px 10px 0 var(--ink-crimson);
+  padding: 26px 24px;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% 100%,
+    20px 100%,
+    0 calc(100% - 20px)
+  );
+}
+
+.comic-cover-sfx {
+  position: absolute;
+  top: -16px;
+  right: 14px;
+  background: #fff3b0;
+  color: var(--ink-dark);
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: skewX(-10deg);
+}
+
+.comic-cover-kicker {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: var(--ink-crimson);
+  margin-bottom: 8px;
+}
+
+.comic-cover-title {
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  margin-bottom: 10px;
+}
+
+.comic-cover-title span {
+  color: var(--ink-crimson);
+  text-shadow: 3px 3px 0 var(--ink-dark);
+}
+
+.comic-cover-sub {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+.comic-cover-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #e6b83c;
+  color: #161311;
+  border: 3px solid #fdf9ef;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+}
+
+/* =========================================================
+   Interior Pages & Manga Panel Framework
+   ========================================================= */
+.comic-page-inner {
+  height: 100%;
+  width: 100%;
+  padding: 14px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: var(--paper-card);
+  background-image: radial-gradient(rgba(22, 19, 17, 0.06) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.comic-page-inner--left {
+  padding-right: 26px;
+}
+
+.comic-page-inner--right {
+  padding-left: 26px;
+}
+
+.comic-page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--ink-dark);
+  flex-shrink: 0;
+}
+
+.comic-ch-badge {
+  background: var(--panel-accent, var(--ink-crimson));
+  color: #fdf9ef;
+  border: 2.5px solid var(--ink-dark);
+  box-shadow: 3px 3px 0 var(--ink-dark);
+  padding: 2px 9px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transform: skewX(-8deg);
+}
+
+.comic-ch-badge--dark {
+  background: var(--ink-dark);
+  color: #fff3b0;
+}
+
+.comic-cat-tag {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.comic-year-stamp {
+  font-size: 9.5px;
+  font-weight: 900;
+  border: 2px solid var(--ink-dark);
+  padding: 1px 6px;
+  background: #fff3b0;
+}
+
+/* Shared Manga Panel Cell */
+.manga-grid-left,
+.manga-grid-right {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.manga-panel {
+  position: relative;
+  border: 3px solid var(--ink-dark);
+  background: #fffdf7;
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 9px 11px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.manga-panel--title {
+  grid-area: title;
+  background: #fffdf7;
+}
+
+.manga-panel--art {
+  grid-area: art;
+  padding: 0;
+  background: #161311;
+}
+
+.manga-panel--synopsis {
+  grid-area: synopsis;
+  background: #fdf9ef;
+}
+
+.manga-panel--highlights {
+  grid-area: highlights;
+  background: #f5eedc;
+}
+
+/* =========================================================
+   6 Distinct Rearranged Manga Panel Layouts (Left Pages)
+   ========================================================= */
+/* Layout 1: Wide top art, asymmetric bottom (tall left synopsis + stacked right title/highlights) */
+.manga-layout--1 .manga-grid-left {
+  grid-template-columns: 1.05fr 1fr;
+  grid-template-rows: 1.15fr auto 1fr;
+  grid-template-areas:
+    'art art'
+    'title title'
+    'synopsis highlights';
+}
+.manga-layout--1 .manga-panel--art {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%);
+}
+
+/* Layout 2: Tall left vertical art column + 3 stacked right panels */
+.manga-layout--2 .manga-grid-left {
+  grid-template-columns: 0.92fr 1.15fr;
+  grid-template-rows: auto 1fr 1fr;
+  grid-template-areas:
+    'art title'
+    'art synopsis'
+    'art highlights';
+}
+.manga-layout--2 .manga-panel--title {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%);
+}
+
+/* Layout 3: 2-column slanted top (Title + Synopsis), panoramic art middle, highlights footer */
+.manga-layout--3 .manga-grid-left {
+  grid-template-columns: 1fr 1.15fr;
+  grid-template-rows: auto 1.2fr auto;
+  grid-template-areas:
+    'title synopsis'
+    'art art'
+    'highlights highlights';
+}
+.manga-layout--3 .manga-panel--art {
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+/* Layout 4: Top-left synopsis + top-right title, wide middle art, bottom highlights */
+.manga-layout--4 .manga-grid-left {
+  grid-template-columns: 1.15fr 0.95fr;
+  grid-template-rows: auto 1.2fr auto;
+  grid-template-areas:
+    'synopsis title'
+    'art art'
+    'highlights highlights';
+}
+
+/* Layout 5: Highlights top strip, tall right art, left synopsis, bold bottom title slam */
+.manga-layout--5 .manga-grid-left {
+  grid-template-columns: 1.1fr 0.95fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'highlights highlights'
+    'synopsis art'
+    'title art';
+}
+.manga-layout--5 .manga-panel--title {
+  background: #fff3b0;
+}
+
+/* Layout 6: Finale 2x2 dynamic manga grid */
+.manga-layout--6 .manga-grid-left {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1.15fr 1fr;
+  grid-template-areas:
+    'title title'
+    'art synopsis'
+    'highlights highlights';
+}
+.manga-layout--6 .manga-panel--synopsis {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+
+/* =========================================================
+   6 Distinct Rearranged Manga Panel Layouts (Right Pages)
+   ========================================================= */
+.manga-panel--repo { grid-area: repo; }
+.manga-panel--specs { grid-area: specs; background: #fdf9ef; }
+.manga-panel--stack { grid-area: stack; background: #f5eedc; }
+.manga-panel--cue { grid-area: cue; }
+
+.manga-right-layout--1 .manga-grid-right {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    'repo'
+    'specs'
+    'stack'
+    'cue';
+}
+
+.manga-right-layout--2 .manga-grid-right {
+  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'repo repo'
+    'specs stack'
+    'cue cue';
+}
+
+.manga-right-layout--3 .manga-grid-right {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    'specs'
+    'repo'
+    'stack'
+    'cue';
+}
+
+.manga-right-layout--4 .manga-grid-right {
+  grid-template-columns: 0.95fr 1.05fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'stack specs'
+    'repo repo'
+    'cue cue';
+}
+
+.manga-right-layout--5 .manga-grid-right {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    'stack'
+    'repo'
+    'specs'
+    'cue';
+}
+
+.manga-right-layout--6 .manga-grid-right {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas:
+    'specs stack'
+    'repo repo'
+    'cue cue';
+}
+
+/* Panel Typography & Content */
+.comic-sfx-float {
+  align-self: flex-end;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--ink-crimson);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  margin-bottom: 2px;
+  transform: skewX(-8deg);
+  pointer-events: none;
+}
+
+.comic-project-title {
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  font-size: clamp(17px, 1.85vw, 23px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.comic-project-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.comic-panel-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: contrast(1.08) saturate(1.05);
+}
+
+.comic-panel-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(22, 19, 17, 0.16) 1px, transparent 1px);
+  background-size: 6px 6px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.comic-status-sticker {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: var(--panel-accent, var(--ink-crimson));
+  color: #fdf9ef;
+  border: 2.5px solid var(--ink-dark);
+  box-shadow: 3px 3px 0 var(--ink-dark);
+  padding: 2px 9px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.comic-box-label {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-crimson);
+  margin-bottom: 4px;
+}
+
+.comic-description {
+  font-size: 11.2px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink-dark);
+}
+
+.comic-highlights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.comic-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 10.5px;
+  line-height: 1.32;
+  font-weight: 600;
+  color: var(--ink-dark);
+}
+
+.comic-bullet-diamond {
+  width: 7px;
+  height: 7px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink-dark);
+  transform: rotate(45deg);
+}
+
+/* Right Page Repo Card & Specs */
+.comic-repo-card {
+  background: #161311;
+  color: #fdf9ef;
+  border: 3.5px solid var(--ink-dark);
+  box-shadow: 5px 5px 0 var(--ink-crimson);
+  padding: 12px 14px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%
+  );
+}
+
+.comic-repo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.comic-repo-kicker {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #e6b83c;
+}
+
+.comic-repo-branch {
+  font-size: 9px;
+  font-weight: 800;
+  background: #2b2623;
+  border: 1.5px solid #fdf9ef;
+  padding: 1px 6px;
+}
+
+.comic-repo-name {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  word-break: break-all;
+}
+
+.comic-action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comic-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  background: var(--paper-card);
+  color: var(--ink-dark);
+  border: 2.5px solid #fdf9ef;
+  box-shadow: 3px 3px 0 #e6b83c;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.comic-action-btn--primary {
+  background: var(--btn-accent, var(--ink-crimson));
+  color: #fdf9ef;
+  box-shadow: 3px 3px 0 #fdf9ef;
+}
+
+.comic-action-btn:hover {
+  transform: translate(-2px, -2px);
+}
+
+.comic-section-heading {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-dark);
+  margin-bottom: 6px;
+}
+
+.comic-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  align-content: start;
+}
+
+.comic-spec-cell {
+  background: #fffdf7;
+  border: 2px solid var(--ink-dark);
+  box-shadow: 2.5px 2.5px 0 var(--ink-dark);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.comic-spec-label {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+.comic-spec-value {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-dark);
+}
+
+.comic-tech-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.comic-tech-tag {
+  background: #fff3b0;
+  color: var(--ink-dark);
+  border: 2px solid var(--ink-dark);
+  box-shadow: 2px 2px 0 var(--ink-dark);
+  padding: 3px 8px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.comic-next-cue {
+  background: var(--paper-kraft);
+  border: 2.5px solid var(--ink-dark);
+  padding: 7px 11px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-align: right;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.comic-next-cue--finale {
+  background: #fff3b0;
+  color: var(--ink-dark);
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-crimson);
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
+.comic-page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 5px;
+  border-top: 2px solid rgba(22, 19, 17, 0.25);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.comic-page-num {
+  color: var(--ink-dark);
+  background: #fff3b0;
+  border: 2px solid var(--ink-dark);
+  padding: 1px 7px;
+}
+
+/* =========================================================
+   Bottom Chapter Quick-Jump Bar
+   ========================================================= */
+.comic-chapter-bar {
+  position: relative;
+  z-index: 5;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--paper-card);
+  border: 3px solid var(--ink-dark);
+  box-shadow: 5px 5px 0 var(--ink-dark);
+  padding: 7px 14px;
+  width: min(720px, 92vw);
+}
+
+.comic-chapter-status {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comic-chapter-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.comic-chapter-btn {
+  border: 2px solid var(--ink-dark);
+  background: var(--paper-cream);
+  color: var(--ink-dark);
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 4px 9px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.comic-chapter-btn:hover {
+  transform: translate(-1px, -1px);
+  background: #fff3b0;
+}
+
+.comic-chapter-btn.is-active {
+  background: var(--ink-crimson);
+  color: #fdf9ef;
+  box-shadow: 2px 2px 0 var(--ink-dark);
+}
+
+.comic-chapter-btn--finale {
+  background: #fff3b0;
+  color: var(--ink-dark);
+}
+
+/* =========================================================
+   Finale Two-Page Spread (Pages 15 & 16 — Let Him Cook)
+   ========================================================= */
+.finale-page--left {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(230, 184, 60, 0.22) 0%, transparent 45%),
+    var(--paper-card);
+}
+
+.finale-page--right {
+  background:
+    radial-gradient(circle at 18% 78%, rgba(214, 40, 40, 0.14) 0%, transparent 48%),
+    var(--paper-card);
+}
+
+.finale-grid-left,
+.finale-grid-right {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.finale-grid-left {
+  grid-template-rows: 1.25fr 0.95fr auto;
+}
+
+.finale-grid-right {
+  grid-template-rows: 0.9fr 1.2fr auto;
+}
+
+.finale-panel--hero {
+  position: relative;
+  background: #fff3b0;
+  border: 3px solid var(--ink-dark);
+  box-shadow: 5px 5px 0 var(--ink-dark);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 97% 100%, 0 94%);
+  overflow: hidden;
+}
+
+.finale-sfx-menacing {
+  font-size: 16px;
+  color: var(--ink-crimson);
+  top: 6px;
+  right: 12px;
+}
+
+.finale-kicker-tag {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--ink-dark);
+  color: #fff3b0;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  padding: 3px 8px;
+  transform: rotate(-1.5deg);
+  margin-bottom: 6px;
+}
+
+.finale-big-title {
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: var(--ink-dark);
+  text-shadow: 3px 3px 0 #fdf9ef, 5px 5px 0 var(--ink-crimson);
+  transform: skewX(-6deg);
+}
+
+.finale-big-title span {
+  display: block;
+  font-family: 'Shrikhand', cursive;
+  color: var(--ink-crimson);
+  text-shadow: 3px 3px 0 var(--ink-dark);
+  letter-spacing: 0.02em;
+}
+
+.finale-cook-stamp {
+  align-self: flex-end;
+  margin-top: 6px;
+  background: var(--ink-crimson);
+  color: #fdf9ef;
+  border: 2.5px solid var(--ink-dark);
+  box-shadow: 3px 3px 0 var(--ink-dark);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  transform: rotate(2.5deg);
+}
+
+.finale-panel--quote {
+  background: #fdf9ef;
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  clip-path: polygon(0 6px, 100% 0, 100% 100%, 8px 100%);
+}
+
+.finale-quote-text {
+  margin: 4px 0 4px;
+  font-family: 'Shrikhand', cursive;
+  font-size: clamp(13px, 1.55vw, 17px);
+  line-height: 1.25;
+  color: var(--ink-dark);
+  transform: rotate(-0.8deg);
+}
+
+.finale-quote-sub {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.finale-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.finale-stat-box {
+  background: var(--paper-kraft);
+  border: 2.5px solid var(--ink-dark);
+  box-shadow: 3px 3px 0 var(--ink-dark);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.finale-stat-box--gold {
+  background: #e6b83c;
+}
+
+.finale-stat-box--ink {
+  background: var(--ink-dark);
+  color: #fdf9ef;
+}
+
+.finale-stat-k {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  opacity: 0.8;
+}
+
+.finale-stat-v {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+/* Right Finale Page */
+.finale-panel--tbc {
+  position: relative;
+  background: var(--ink-dark);
+  color: #fdf9ef;
+  border: 3px solid var(--ink-dark);
+  box-shadow: 5px 5px 0 var(--ink-crimson);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 6%, 98% 100%, 0 100%);
+  overflow: hidden;
+}
+
+.finale-tbc-eyebrow {
+  position: relative;
+  z-index: 1;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #fff3b0;
+  margin-bottom: 6px;
+}
+
+.finale-tbc-arrow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #e6b83c;
+  color: var(--ink-dark);
+  border: 2.5px solid #fdf9ef;
+  padding: 7px 12px;
+  clip-path: polygon(12px 0, 100% 0, 96% 100%, 0 100%);
+  transform: skewX(-6deg);
+}
+
+.finale-tbc-arrow span {
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.finale-tbc-arrow strong {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(13px, 1.5vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.finale-panel--kitchen {
+  background: #fdf9ef;
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  clip-path: polygon(0 0, 98% 0, 100% 96%, 0 100%);
+}
+
+.finale-kitchen-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.finale-kitchen-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink-dark);
+}
+
+.finale-emoji-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  background: #fff3b0;
+  border: 2px solid var(--ink-dark);
+  box-shadow: 2px 2px 0 var(--ink-dark);
+  font-size: 12px;
+}
+
+.finale-panel--cta {
+  background: var(--paper-kraft);
+  border: 3px solid var(--ink-dark);
+  box-shadow: 4px 4px 0 var(--ink-dark);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.finale-end-stamp {
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-crimson);
+  border-top: 2px dashed rgba(22, 19, 17, 0.3);
+  padding-top: 5px;
+}
+
+/* =========================================================
+   Mobile / Tablet Responsive Fallback
+   ========================================================= */
+.comic-mobile-stack {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .comic-projects-intro {
+    padding: 96px 18px 28px;
+  }
+
+  .comic-intro-grid {
+    padding: 22px 20px;
+  }
+
+  .comic-book-scroll-track {
+    display: none;
+  }
+
+  .comic-mobile-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 8px 18px 64px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .comic-mobile-spread {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .comic-mobile-card {
+    background: var(--paper-card);
+    border: 3.5px solid var(--ink-dark);
+    box-shadow: 7px 7px 0 var(--ink-dark);
+  }
+}
