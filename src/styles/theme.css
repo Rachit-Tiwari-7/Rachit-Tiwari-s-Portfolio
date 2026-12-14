@@ -1,0 +1,15 @@
+:root {
+  --ink:#121435;
+  --night:#1B1F4B;
+  --panel:#252A64;
+  --cobalt:#2E5BFF;
+  --cyan:#38E8E1;
+  --mint:#6FE7DD;
+  --mustard:#F2C94C;
+  --coral:#FF6B78;
+  --cream:#FFF7E6;
+  --edge:3px solid var(--ink);
+  --offset:4px 4px 0 var(--ink);
+  --display:"DM Sans","Arial Black",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}

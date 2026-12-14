@@ -1,0 +1,410 @@
+/* =========================================================
+   3D Comic Trophy Shelf & Breakdown Card (#trophies)
+   ========================================================= */
+
+.trophy-page-root {
+  position: relative;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 78px 24px 66px;
+  background-color: var(--paper-cream);
+  background-image:
+    radial-gradient(rgba(22, 19, 17, 0.085) 1.1px, transparent 1.1px),
+    linear-gradient(180deg, #f5eedc 0%, #ebe0c4 100%);
+  background-size: 18px 18px, 100% 100%;
+  color: var(--ink-dark);
+}
+
+.trophy-topbar {
+  position: relative;
+  z-index: 12;
+  max-width: 1260px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.trophy-topbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trophy-page-title {
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.trophy-page-title span {
+  color: var(--ink-crimson);
+  font-family: 'Shrikhand', cursive;
+  font-weight: 400;
+}
+
+.trophy-topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.trophy-hint-pill {
+  background: #fff3b0;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 5px 10px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+/* --- 3D Canvas Stage --- */
+.trophy-canvas-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.trophy-canvas-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Hover Pill --- */
+.trophy-hover-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #fdf9ef;
+  border: 3px solid #161311;
+  box-shadow: 5px 5px 0 #161311;
+  padding: 6px 14px 6px 8px;
+  pointer-events: none;
+  animation: trophyPillPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes trophyPillPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.trophy-hover-num {
+  color: #fdf9ef;
+  border: 2px solid #161311;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.trophy-hover-name {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.trophy-hover-place {
+  background: #fff3b0;
+  border: 2px solid #161311;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+/* --- Clicked Comic Breakdown Card --- */
+.trophy-detail-card {
+  position: fixed;
+  right: min(5vw, 56px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: min(410px, 90vw);
+  background: #fdf9ef;
+  border: 4px solid #161311;
+  box-shadow: 10px 10px 0 #161311;
+  padding: 20px 22px;
+  animation: trophyCardIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.trophy-detail-card.is-faded {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-46%) translateX(20px) scale(0.96);
+}
+
+@keyframes trophyCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(-46%) translateX(24px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+}
+
+.trophy-detail-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.trophy-detail-badge {
+  color: #fdf9ef;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.trophy-detail-close {
+  background: #fff3b0;
+  color: #161311;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.trophy-detail-close:hover {
+  transform: translate(-1px, -1px);
+}
+
+.trophy-detail-year {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.trophy-detail-project {
+  margin: 0 0 8px;
+  font-family: 'Syne', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.trophy-detail-summary {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #2f2a26;
+}
+
+.trophy-detail-specs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.trophy-spec-box {
+  background: var(--paper-kraft);
+  border: 2.5px solid #161311;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trophy-spec-box span {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.trophy-spec-box strong {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.trophy-detail-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.trophy-repo-btn {
+  flex: 1 1 auto;
+  text-align: center;
+  text-decoration: none;
+  color: #fdf9ef;
+  border: 3px solid #161311;
+  box-shadow: 4px 4px 0 #161311;
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transition: transform 0.15s ease;
+}
+
+.trophy-repo-btn:hover {
+  transform: translate(-2px, -2px);
+}
+
+.trophy-nav-arrows {
+  display: flex;
+  gap: 6px;
+}
+
+.trophy-arrow-btn {
+  width: 36px;
+  height: 36px;
+  background: #fdf9ef;
+  color: #161311;
+  border: 2.5px solid #161311;
+  box-shadow: 3px 3px 0 #161311;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.trophy-arrow-btn:hover {
+  background: #fff3b0;
+}
+
+.trophy-keyboard-select {
+  max-width: min(320px, 82vw);
+  padding: 6px 8px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--cyan);
+  font: 700 12px var(--mono);
+}
+
+.trophy-keyboard-select:not(.is-fallback, :focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 780px) {
+  .trophy-page-root {
+    padding: 76px 14px 86px;
+  }
+
+  .trophy-hint-pill {
+    display: none;
+  }
+
+  .trophy-detail-card {
+    right: 50%;
+    top: auto;
+    bottom: 72px;
+    transform: translateX(50%);
+    padding: 16px 16px;
+  }
+
+  @keyframes trophyCardIn {
+    from {
+      opacity: 0;
+      transform: translateX(50%) translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(50%) translateY(0);
+    }
+  }
+}
+.trophy-detail-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-block: 1rem 1.15rem;
+  padding: 10px 6px 8px;
+}
+.trophy-detail-photos .trophy-photo-thumb {
+  position: relative;
+  display: block;
+  padding: 7px 7px 11px;
+  background: var(--cream, #fff5dc);
+  border: 3px solid var(--ink, #161311);
+  border-radius: 3px;
+  cursor: pointer;
+  transform: rotate(-2.2deg);
+  box-shadow: 4px 4px 0 var(--cyan, #38e8e1), 7px 7px 0 var(--ink, #161311);
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease, background .18s ease;
+}
+.trophy-detail-photos .trophy-photo-thumb:nth-child(even) {
+  transform: rotate(2.1deg);
+  box-shadow: 4px 4px 0 var(--coral, #ff4d6d), 7px 7px 0 var(--ink, #161311);
+}
+.trophy-detail-photos .trophy-photo-thumb::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 48px;
+  height: 15px;
+  background: var(--mustard, #ffd166);
+  border: 2px solid var(--ink, #161311);
+  box-shadow: 2px 2px 0 rgba(22, 19, 17, 0.45);
+  transform: translateX(-50%) rotate(-4deg);
+  z-index: 2;
+  pointer-events: none;
+}
+.trophy-detail-photos .trophy-photo-thumb:nth-child(even)::before {
+  background: var(--cyan, #38e8e1);
+  transform: translateX(-50%) rotate(5deg);
+}
+.trophy-detail-photos .trophy-photo-thumb:hover {
+  transform: rotate(0deg) translate(-2px, -4px) scale(1.03);
+  background: #fff9ea;
+  box-shadow: 6px 6px 0 var(--mustard, #ffd166), 9px 9px 0 var(--ink, #161311);
+  z-index: 3;
+}
+.trophy-detail-photos .trophy-photo-thumb:active {
+  transform: rotate(0deg) translate(2px, 2px) scale(0.99);
+  box-shadow: 2px 2px 0 var(--ink, #161311);
+}
+.trophy-detail-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--ink, #161311);
+  border: 2.5px solid var(--ink, #161311);
+}
