@@ -1,8 +1,9 @@
 import { useNearby, reducedMotion, easeInOutCubic } from '../utils/performance';
 import { playSfx } from '../utils/sfx';
-import AcademicStats3D from './AcademicStats3D';
 // @refresh reset
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+const AcademicStats3D = React.lazy(() => import('./AcademicStats3D'));
 
 /**
  * Big cartoonish comic-book BOOM! starburst SVG that pops over the sphere
@@ -401,7 +402,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
         </div>
       </section>
 
-      <AcademicStats3D />
+      <React.Suspense fallback={null}>
+        <AcademicStats3D />
+      </React.Suspense>
 
       {/* Flying Words Portal (travels along smooth circular Bezier arc -> exact dashed blanks) */}
       {flyingWords.map((fw) => (

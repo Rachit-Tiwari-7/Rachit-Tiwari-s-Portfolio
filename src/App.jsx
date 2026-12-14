@@ -6,9 +6,10 @@ import Skyline from './components/Skyline';
 import DotMatrixHero from './components/DotMatrixHero';
 import { reducedMotion, useNearby } from './utils/performance';
 import { isSfxMuted, playSfx, setSfxMuted, subscribeSfx } from './utils/sfx';
-import CurlingShowcase from './components/CurlingShowcase';
 import AboutSphereTestPage from './components/AboutSphereTestPage';
 import Footer from './components/Footer';
+
+const CurlingShowcase = React.lazy(() => import('./components/CurlingShowcase'));
 
 const TechStackBlower = React.lazy(() => import('./components/TechStackBlower'));
 const ProjectsComicBook = React.lazy(() => import('./components/ProjectsComicBook'));
@@ -270,7 +271,9 @@ export default function App() {
 
           <AboutSphereTestPage embedded />
 
-          <CurlingShowcase />
+          <React.Suspense fallback={null}>
+            <CurlingShowcase />
+          </React.Suspense>
 
           <StackSection />
 
