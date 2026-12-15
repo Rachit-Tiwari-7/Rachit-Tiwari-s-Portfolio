@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import LetterScrollCanvas from './LetterScrollCanvas';
 import { playSfx } from '../utils/sfx';
 
-const RECIPIENT_EMAIL = 'rachittiwari2007up@gmail.com';
+const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
 
 /**
  * Comic-inked Carrier Pigeon SVG with animated flapping wings
@@ -170,6 +170,9 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
     'I recently explored your portfolio and would love to discuss building something extraordinary together.'
   );
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const requestRef = useRef(null);
 
   // 'unrolling' | 'compose' | 'rolling' | 'fetching' | 'sent'
   const [sendPhase, setSendPhase] = useState('unrolling');
@@ -249,6 +252,9 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
   useEffect(() => {
     startUnrollEntrance();
     return () => {
+      const request = requestRef.current;
+      requestRef.current = null;
+      request?.abort();
       timersRef.current.forEach(clearTimeout);
       if (tlRef.current) tlRef.current.kill();
     };
@@ -260,15 +266,53 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
     return `Dated: ${formattedDate}\n\nTo Rachit Tiwari,\n\n${message.trim()}\n\nYours sincerely,\n${who}${reply}`;
   };
 
-  const triggerMailClient = () => {
-    const mailSubject = encodeURIComponent(subject.trim() || 'Letter for Rachit Tiwari');
-    const mailBody = encodeURIComponent(buildFullLetterText());
-    window.location.href = `mailto:${RECIPIENT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
-  };
-
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
-    if (sendPhase !== 'compose') return;
+    if (sendPhase !== 'compose' || requestRef.current) return;
+    if (!WEB3FORMS_ACCESS_KEY) {
+      setSendError('The contact form is temporarily unavailable. You can still copy your letter.');
+      return;
+    }
+    if (!message.trim()) {
+      setSendError('Write a message before sending your letter.');
+      return;
+    }
+
+    const request = new AbortController();
+    requestRef.current = request;
+    const timeout = setTimeout(() => request.abort(), 12_000);
+    setSendError('');
+    setSending(true);
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          name: senderName.trim() || 'A Fellow Builder',
+          email: senderEmail.trim(),
+          subject: subject.trim() || 'Letter for Rachit Tiwari',
+          message: message.trim(),
+        }),
+        signal: request.signal,
+      });
+      const result = await response.json();
+      if (!response.ok || result.success !== true) throw new Error('Submission rejected');
+    } catch {
+      if (requestRef.current === request) {
+        setSendError('Your letter could not be sent. Your draft is still here. Try again in a moment.');
+      }
+      return;
+    } finally {
+      clearTimeout(timeout);
+      if (requestRef.current === request) {
+        requestRef.current = null;
+        setSending(false);
+      }
+    }
+
+    if (request.signal.aborted) return;
 
     timersRef.current.forEach(clearTimeout);
     if (tlRef.current) tlRef.current.kill();
@@ -318,17 +362,18 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
       });
     }, 1180);
 
-    // 3) Show "MESSAGE SENT!" and launch mailto
+    // 3) Show "MESSAGE SENT!" after the delivery animation.
     const t2 = setTimeout(() => {
       setSendPhase('sent');
       playSfx('chime');
-      triggerMailClient();
     }, 3560);
 
     timersRef.current = [t1, t2];
   };
 
   const handleReset = () => {
+    setSubject('');
+    setMessage('');
     startUnrollEntrance();
   };
 
@@ -367,6 +412,7 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
             <form
               className="parchment-letter-card parchment-letter-card--direct"
               onSubmit={handleSend}
+              aria-busy={sending}
             >
               <div className="parchment-coffee-stains" aria-hidden="true" />
               <div className="parchment-fold-v" aria-hidden="true" />
@@ -390,7 +436,7 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Subject of your dispatch..."
-                  disabled={sendPhase !== 'compose'}
+                  disabled={sending || sendPhase !== 'compose'}
                 />
               </div>
 
@@ -401,7 +447,7 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                 placeholder="Write your message in blue ink..."
                 rows={5}
                 required
-                disabled={sendPhase !== 'compose'}
+                disabled={sending || sendPhase !== 'compose'}
               />
 
               <div className="parchment-signoff">
@@ -414,7 +460,7 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder="Your Name"
                     aria-label="Your Name"
-                    disabled={sendPhase !== 'compose'}
+                    disabled={sending || sendPhase !== 'compose'}
                   />
                   <input
                     type="email"
@@ -423,7 +469,8 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                     onChange={(e) => setSenderEmail(e.target.value)}
                     placeholder="your@email.com"
                     aria-label="Your Email"
-                    disabled={sendPhase !== 'compose'}
+                    required
+                    disabled={sending || sendPhase !== 'compose'}
                   />
                 </div>
               </div>
@@ -432,9 +479,9 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                 <button
                   type="submit"
                   className="parchment-send-btn"
-                  disabled={sendPhase !== 'compose'}
+                  disabled={sending || sendPhase !== 'compose'}
                 >
-                  {sendPhase === 'compose' ? 'SEND VIA CARRIER PIGEON 🕊️' : 'ROLLING SCROLL...'}
+                  {sending ? 'SENDING LETTER…' : sendPhase === 'compose' ? 'SEND VIA CARRIER PIGEON 🕊️' : 'ROLLING SCROLL...'}
                 </button>
                 <button
                   type="button"
@@ -445,6 +492,7 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
                   {copied ? 'COPIED ✓' : 'COPY LETTER'}
                 </button>
               </div>
+              {sendError && <p className="parchment-send-error" role="alert">{sendError}</p>}
             </form>
           </div>
         )}
@@ -462,13 +510,6 @@ export default function LetterContactPage({ onBackToPortfolio, prefillMessage })
               <strong>Rachit Tiwari</strong>.
             </p>
             <div className="letter-sent-actions">
-              <button
-                type="button"
-                className="parchment-send-btn"
-                onClick={triggerMailClient}
-              >
-                OPEN EMAIL APP ✉
-              </button>
               <button
                 type="button"
                 className="parchment-copy-btn"

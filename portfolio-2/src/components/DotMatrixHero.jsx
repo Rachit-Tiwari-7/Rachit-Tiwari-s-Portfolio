@@ -110,16 +110,15 @@ function renderCutoutCanvas(canvas, img) {
 
 export default function DotMatrixHero({ onReady }) {
   const sectionRef = useRef(null);
+  const stickyRef = useRef(null);
   const dotCanvasRef = useRef(null);
   const irlCanvasRef = useRef(null);
   const comicCanvasRef = useRef(null);
   const trackRef = useRef(null);
-  const scrollProgressRef = useRef(0);
 
   // reveal: 0.0 = 100% Dot Matrix, 0.5 = 100% IRL Photo, 1.0 = 100% Comic Photo
   const [reveal, setReveal] = useState(1);
   const isDraggingRef = useRef(false);
-  const manualLockRef = useRef(false);
   const dotsRef = useRef(null);
   const dotPointerRef = useRef({ active: false, x: 0, y: 0 });
   const dotRafRef = useRef(0);
@@ -146,18 +145,15 @@ export default function DotMatrixHero({ onReady }) {
     return () => { irlImg.onload = comicImg.onload = comicImg.onerror = null; };
   }, [onReady]);
 
-  // Scroll-driven triple transition (Dot Matrix -> IRL -> Comic)
+  // Scroll from comic to photo to dot matrix within the sticky travel distance.
   useEffect(() => {
     const st = ScrollTrigger.create({
       trigger: sectionRef.current,
       start: 'top top',
-      end: 'bottom bottom',
+      end: () => `+=${sectionRef.current.clientHeight - stickyRef.current.offsetHeight}`,
       scrub: true,
       onUpdate: (self) => {
-        scrollProgressRef.current = self.progress;
         if (isDraggingRef.current) return;
-        // Release manual drag lock once user scrolls meaningfully
-        manualLockRef.current = false;
         const mapped = Math.max(0, Math.min(1, self.progress / 0.88));
         setReveal(1 - mapped);
       },
@@ -178,7 +174,6 @@ export default function DotMatrixHero({ onReady }) {
 
   const handlePointerDown = (e) => {
     isDraggingRef.current = true;
-    manualLockRef.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     updateFromPointer(e.clientX);
   };
@@ -219,7 +214,7 @@ export default function DotMatrixHero({ onReady }) {
 
   return (
     <section ref={sectionRef} className="dot-hero-section" id="profile">
-      <div className="dot-hero-sticky">
+      <div ref={stickyRef} className="dot-hero-sticky">
         {/* Inline SVG Filter: Comic-Book Dark Ink Outline + Offset Drop Shadow for Transparent Portrait */}
         <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
           <defs>

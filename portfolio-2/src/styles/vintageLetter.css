@@ -445,6 +445,16 @@
 }
 
 /* --- "MESSAGE SENT!" Comic Confirmation Card --- */
+.parchment-send-error {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink-dark);
+  background: #fff1e9;
+  color: var(--ink-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .letter-sent-card {
   width: min(520px, 92vw);
   background: #fdf9ef;
