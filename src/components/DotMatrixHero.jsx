@@ -1,6 +1,6 @@
 import portrait from '../assets/IRL-bg.webp';
 import comic from '../assets/comic.webp';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -146,11 +146,13 @@ export default function DotMatrixHero({ onReady }) {
   }, [onReady]);
 
   // Scroll from comic to photo to dot matrix within the sticky travel distance.
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    const sticky = stickyRef.current;
     const st = ScrollTrigger.create({
-      trigger: sectionRef.current,
+      trigger: section,
       start: 'top top',
-      end: () => `+=${sectionRef.current.clientHeight - stickyRef.current.offsetHeight}`,
+      end: () => `+=${section.clientHeight - sticky.offsetHeight}`,
       scrub: true,
       onUpdate: (self) => {
         if (isDraggingRef.current) return;

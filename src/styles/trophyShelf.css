@@ -312,13 +312,15 @@
   font: 700 12px var(--mono);
 }
 
-.trophy-keyboard-select:not(.is-fallback, :focus) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  clip-path: inset(50%);
+@media (min-width: 781px) {
+  .trophy-keyboard-select:not(.is-fallback, :focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+  }
 }
 
 @media (max-width: 780px) {
@@ -328,6 +330,11 @@
 
   .trophy-hint-pill {
     display: none;
+  }
+
+  .trophy-keyboard-select {
+    min-height: 44px;
+    font-size: 16px;
   }
 
   .trophy-detail-card {
