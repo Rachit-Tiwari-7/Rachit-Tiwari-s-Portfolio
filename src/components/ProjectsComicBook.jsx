@@ -134,18 +134,20 @@ function LeftProjectPage({ project, layoutIndex, loadImage = true, lazyImage = t
         {/* Panel B: Visual Artwork Panel */}
         <figure className="manga-panel manga-panel--art">
           <div className="comic-artwork">
-            {loadImage && (
-              <img
-                src={`/project-covers/${project.id}.webp`}
-                alt={project.imageAlt}
-                className="comic-panel-img"
-                width="640"
-                height="960"
-                loading={lazyImage ? 'lazy' : 'eager'}
-                decoding="async"
-              />
-            )}
-            <span className="comic-art-overlay">{project.imageCaption}</span>
+            <div className="comic-art-layout">
+              {loadImage && (
+                <img
+                  src={`/project-covers/${project.id}.webp`}
+                  alt={project.imageAlt}
+                  className="comic-panel-img"
+                  width="640"
+                  height="960"
+                  loading={lazyImage ? 'lazy' : 'eager'}
+                  decoding="async"
+                />
+              )}
+              <span className="comic-art-label">{project.imageCaption}</span>
+            </div>
           </div>
           <figcaption className="comic-art-caption">
             <span className="comic-art-status">{project.status}</span>

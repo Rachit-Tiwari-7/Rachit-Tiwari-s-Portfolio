@@ -136,8 +136,9 @@ body {
    Hero Profile Section: Comic-Paper Dot-Matrix -> IRL -> Comic
    ========================================================= */
 .dot-hero-section {
+  --hero-sticky-height: 100svh;
   position: relative;
-  height: 300vh;
+  height: calc(var(--hero-sticky-height) + 80svh);
   width: 100%;
   background-color: #f3ead3;
   background-image:
@@ -165,7 +166,7 @@ body {
   position: sticky;
   top: 0;
   width: 100%;
-  height: 100vh;
+  height: var(--hero-sticky-height);
   overflow: hidden;
   display: flex;
   align-items: center;
