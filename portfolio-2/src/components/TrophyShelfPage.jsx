@@ -1,5 +1,6 @@
-import { visibleFrames, pixelRatio } from '../utils/performance';
+import { fitPixelRatio, onDemandFrames, reducedMotion } from '../utils/performance';
 import {toon, rimLights} from '../utils/anime';
+import { playSfx } from '../utils/sfx';
 // @refresh reset
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -532,6 +533,7 @@ function buildTrophyAssembly(win, index, outlineMat, lineMat, baseMat) {
   return {
     root,
     trophyGroup,
+    hitMesh,
     plaqueTex,
     cupTex,
     cupMat,
@@ -540,24 +542,82 @@ function buildTrophyAssembly(win, index, outlineMat, lineMat, baseMat) {
   };
 }
 
-export default function TrophyShelfPage({ onBackToPortfolio }) {
+export default function TrophyShelfPage({ onBackToPortfolio, embedded = false }) {
+  const rootRef = useRef(null);
   const mountRef = useRef(null);
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [selectedIdx, setSelectedIdx] = useState(null);
+  const [photoModal, setPhotoModal] = useState(null);
+  const [isPhotoExpanded, setIsPhotoExpanded] = useState(false);
+  const [isSectionVisible, setIsSectionVisible] = useState(true);
+  const [hasWebGL, setHasWebGL] = useState(true);
 
   const hoveredIdxRef = useRef(null);
   const selectedIdxRef = useRef(null);
+  const photoModalRef = useRef(null);
+  const requestFrameRef = useRef(null);
 
   useEffect(() => {
     hoveredIdxRef.current = hoveredIdx;
+    requestFrameRef.current?.();
   }, [hoveredIdx]);
 
   useEffect(() => {
     selectedIdxRef.current = selectedIdx;
+    requestFrameRef.current?.();
+    setIsPhotoExpanded(false);
+    setPhotoModal(null);
   }, [selectedIdx]);
 
   useEffect(() => {
+    photoModalRef.current = photoModal;
+    requestFrameRef.current?.();
+  }, [photoModal]);
+
+  const handleOpenPhotoPreview = (photos, index, e) => {
+    if (!photos?.length) return;
+    playSfx('expand');
+    const originRect = e?.currentTarget?.getBoundingClientRect?.() ?? null;
+    setIsPhotoExpanded(false);
+    setPhotoModal({ photos, index, originRect });
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setIsPhotoExpanded(true));
+    });
+  };
+
+  const handleClosePhotoPreview = () => {
+    playSfx('collapse');
+    setIsPhotoExpanded(false);
+    setTimeout(() => {
+      setPhotoModal(null);
+    }, 220);
+  };
+
+  const handleStepPhotoPreview = (delta) => {
+    setPhotoModal((prev) => {
+      if (!prev?.photos?.length) return prev;
+      playSfx('flip');
+      const nextIdx = (prev.index + delta + prev.photos.length) % prev.photos.length;
+      return { ...prev, index: nextIdx };
+    });
+  };
+
+  useEffect(() => {
     const onKeyDown = (e) => {
+      if (photoModalRef.current) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          handleClosePhotoPreview();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleStepPhotoPreview(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleStepPhotoPreview(-1);
+        }
+        return;
+      }
+      if (e.target instanceof HTMLSelectElement) return;
       if (e.key === 'Escape') {
         setSelectedIdx(null);
       } else if (e.key === 'ArrowRight' && selectedIdxRef.current !== null) {
@@ -582,14 +642,20 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       0.1,
       60
     );
-    const fitShelf = () => Math.max(11.2, 1.8 + 14.5 / camera.aspect);
+    const fitShelf = () => Math.max(8.9, 1.4 + 12.4 / camera.aspect);
     const overviewCamPos = new THREE.Vector3(0, 2.25, fitShelf());
     const overviewLookAt = new THREE.Vector3(0, 0.15, 0);
     camera.position.copy(overviewCamPos);
     camera.lookAt(overviewLookAt);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(pixelRatio());
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+    if (!context) {
+      setHasWebGL(false);
+      return;
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+    renderer.setPixelRatio(fitPixelRatio(container.clientWidth, container.clientHeight, 1_100_000));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -654,112 +720,162 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       item.root.position.set(x, y, z);
       item.basePos = new THREE.Vector3(x, y, z);
       item.hoverVal = 0;
+      item.restAngle = (i % 3 - 1) * 0.18;
+      item.trophyGroup.rotation.y = item.restAngle;
       scene.add(item.root);
       return item;
     });
 
-    // Raycaster for hover + click
+    const turntable = new THREE.Group();
+    turntable.visible = false;
+    const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.47, 0.10, 24), baseMat);
+    turntable.add(platter);
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x38e8e1 });
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.423, 0.022, 6, 32), trimMat);
+    trim.rotation.x = -Math.PI / 2;
+    trim.position.y = 0.04;
+    turntable.add(trim);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xfff7e6 });
+    const markerGeometry = new THREE.BoxGeometry(0.10, 0.012, 0.045);
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI / 3;
+      const marker = new THREE.Mesh(markerGeometry, markerMat);
+      marker.position.set(Math.sin(angle) * 0.37, 0.052, Math.cos(angle) * 0.37);
+      marker.rotation.y = angle;
+      turntable.add(marker);
+    }
+    scene.add(turntable);
+
+    const inspectionLight = new THREE.PointLight(0x6fe7dd, 0, 2.8, 1.5);
+    scene.add(inspectionLight);
     const raycaster = new THREE.Raycaster();
+    const hitTargets = assemblies.map((item) => item.hitMesh);
+    const hits = [];
     const pointer = new THREE.Vector2(-99, -99);
     const currentLookAt = overviewLookAt.clone();
     const targetCamPos = new THREE.Vector3();
     const targetLookAt = new THREE.Vector3();
+    let pendingPointer = null;
 
-    const updatePointer = (e) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    };
-
-    const onPointerMove = (e) => {
-      updatePointer(e);
+    function hitTrophy(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(
-        assemblies.map((a) => a.root),
-        true
-      );
-      if (hits.length > 0) {
-        const idx = hits[0].object.userData.winIndex;
-        if (typeof idx === 'number') {
-          if (hoveredIdxRef.current !== idx) setHoveredIdx(idx);
-          renderer.domElement.style.cursor = 'pointer';
-          return;
-        }
-      }
-      if (hoveredIdxRef.current !== null) setHoveredIdx(null);
-      renderer.domElement.style.cursor = 'default';
+      hits.length = 0;
+      raycaster.intersectObjects(hitTargets, false, hits);
+      return hits[0]?.object.userData.winIndex ?? null;
+    }
+
+    const onPointerMove = (event) => {
+      pendingPointer = event;
+      frames.request();
+    };
+    const onPointerLeave = () => {
+      pendingPointer = null;
+      pointer.set(-99, -99);
+      setHoveredIdx(null);
+      canvas.style.cursor = '';
+      frames.request();
+    };
+    const onPointerClick = (event) => {
+      const hit = hitTrophy(event);
+      if (hit !== null) playSfx('trophy');
+      setSelectedIdx(hit);
     };
 
-    const onPointerClick = (e) => {
-      updatePointer(e);
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(
-        assemblies.map((a) => a.root),
-        true
-      );
-      if (hits.length > 0) {
-        const idx = hits[0].object.userData.winIndex;
-        if (typeof idx === 'number') {
-          setSelectedIdx(idx);
-          return;
-        }
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerleave', onPointerLeave);
+    canvas.addEventListener('click', onPointerClick);
+
+    function settle(current, target, blend) {
+      return Math.abs(target - current) < 0.003 ? target : THREE.MathUtils.lerp(current, target, blend);
+    }
+
+    const animate = (_now, dt) => {
+      if (photoModalRef.current) return false;
+      const still = reducedMotion.matches;
+      const selected = selectedIdxRef.current;
+      let hovered = hoveredIdxRef.current;
+      if (pendingPointer) {
+        hovered = hitTrophy(pendingPointer);
+        pendingPointer = null;
+        if (hovered !== hoveredIdxRef.current) setHoveredIdx(hovered);
+        canvas.style.cursor = hovered === null ? '' : 'pointer';
       }
-      if (selectedIdxRef.current !== null) {
-        setSelectedIdx(null);
-      }
-    };
 
-    renderer.domElement.addEventListener('pointermove', onPointerMove);
-    renderer.domElement.addEventListener('click', onPointerClick);
+      const blend = still ? 1 : 1 - Math.exp(-dt * 11);
+      let moving = false;
+      turntable.visible = selected !== null;
+      inspectionLight.intensity = 0;
 
-    const clock = new THREE.Clock();
-
-    const animate = () => {
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
-      const hIdx = hoveredIdxRef.current;
-      const sIdx = selectedIdxRef.current;
-
-      // Animate all 11 trophies (hover float + spin, or idle subtle bob)
       assemblies.forEach((item, i) => {
-        const isHovered = hIdx === i;
-        const isSelected = sIdx === i;
-        const targetHover = isHovered || isSelected ? 1 : 0;
-        item.hoverVal += (targetHover - item.hoverVal) * Math.min(1, dt * 8);
+        const focused = selected === i;
+        const previewing = selected === null && hovered === i;
+        const emphasis = focused || (previewing && !still) ? 1 : 0;
+        item.hoverVal = settle(item.hoverVal, emphasis, blend);
+        moving ||= item.hoverVal !== emphasis;
 
-        const floatY = 0.38 + item.hoverVal * 0.24 + Math.sin(elapsed * 2.1 + i * 0.7) * 0.025;
-        item.trophyGroup.position.y = floatY;
+        const z = item.basePos.z + (focused ? 0.22 : 0);
+        item.root.position.z = settle(item.root.position.z, z, blend);
+        moving ||= item.root.position.z !== z;
 
-        const spinSpeed = isHovered ? 2.6 : isSelected ? 1.15 : 0.22;
-        item.trophyGroup.rotation.y += spinSpeed * dt;
+        const cupY = focused ? 0.49 : previewing && !still ? 0.45 : 0.39;
+        const cup = item.trophyGroup;
+        cup.position.y = settle(cup.position.y, cupY, blend);
+        cup.scale.setScalar(1 + item.hoverVal * 0.07);
+        moving ||= cup.position.y !== cupY;
 
-        const scaleBoost = 1 + item.hoverVal * 0.08;
-        item.trophyGroup.scale.setScalar(scaleBoost);
+        if (!still && (focused || previewing)) {
+          cup.rotation.y = (cup.rotation.y + dt * (focused ? 0.79 : 1.4)) % (Math.PI * 2);
+          moving = true;
+        } else {
+          const delta = item.restAngle - cup.rotation.y;
+          const nearest = cup.rotation.y + Math.atan2(Math.sin(delta), Math.cos(delta));
+          const angle = settle(cup.rotation.y, nearest, blend);
+          moving ||= Math.abs(angle - nearest) > 0.003;
+          cup.rotation.y = angle;
+        }
+
+        if (focused) {
+          turntable.position.copy(item.root.position);
+          turntable.position.y += cup.position.y - 0.055;
+          turntable.rotation.y = cup.rotation.y;
+          inspectionLight.position.copy(item.root.position).add(lightOffset);
+          inspectionLight.intensity = 4 * item.hoverVal;
+        }
       });
 
-      // Smooth camera focus or overview
-      if (sIdx !== null && assemblies[sIdx]) {
-        const focusPos = assemblies[sIdx].basePos;
-        // On phones the detail panel sits below the cup, on desktop to its right.
-        const narrow = container.clientWidth < 760;
-        targetCamPos.set(focusPos.x + (narrow ? 0 : 1.05), focusPos.y + 1.25, focusPos.z + (narrow ? 6.4 : 4.35));
-        targetLookAt.set(focusPos.x + (narrow ? 0 : 0.78), focusPos.y + (narrow ? -0.22 : 0.82), focusPos.z);
+      if (selected !== null) {
+        const focus = assemblies[selected].root.position;
+        const narrow = camera.aspect < 1.15;
+        targetCamPos.set(focus.x + (narrow ? 0 : 1.05), focus.y + 1.25, focus.z + (narrow ? 6.4 : 4.35));
+        targetLookAt.set(focus.x + (narrow ? 0 : 0.78), focus.y + (narrow ? -0.22 : 0.82), focus.z);
       } else {
-        // Subtle mouse parallax in overview
-        const px = pointer.x > -2 ? pointer.x * 0.35 : 0;
-        const py = pointer.y > -2 ? pointer.y * 0.20 : 0;
+        const px = !still && pointer.x > -2 ? pointer.x * 0.35 : 0;
+        const py = !still && pointer.y > -2 ? pointer.y * 0.20 : 0;
         targetCamPos.set(overviewCamPos.x + px, overviewCamPos.y + py, overviewCamPos.z);
         targetLookAt.copy(overviewLookAt);
       }
 
-      const camLerp = Math.min(1, dt * 5.2);
-      camera.position.lerp(targetCamPos, camLerp);
-      currentLookAt.lerp(targetLookAt, camLerp);
+      const cameraMoving = camera.position.distanceToSquared(targetCamPos) > 0.000035 ||
+        currentLookAt.distanceToSquared(targetLookAt) > 0.000035;
+      if (cameraMoving && !still) {
+        const cameraBlend = 1 - Math.exp(-dt * 6.5);
+        camera.position.lerp(targetCamPos, cameraBlend);
+        currentLookAt.lerp(targetLookAt, cameraBlend);
+      } else {
+        camera.position.copy(targetCamPos);
+        currentLookAt.copy(targetLookAt);
+      }
       camera.lookAt(currentLookAt);
-
       renderer.render(scene, camera);
+      return moving || (!still && cameraMoving);
     };
-    const stopFrames = visibleFrames(container, animate);
+    const lightOffset = new THREE.Vector3(-0.45, 1.3, 1.2);
+    const frames = onDemandFrames(container, animate);
+    requestFrameRef.current = frames.request;
+    reducedMotion.addEventListener('change', frames.request);
 
     const handleResize = () => {
       if (!container) return;
@@ -768,28 +884,28 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
       camera.aspect = w / Math.max(1, h);
       overviewCamPos.z = fitShelf();
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(pixelRatio());
+      renderer.setPixelRatio(fitPixelRatio(w, h, 1_100_000));
       renderer.setSize(w, h);
+      frames.request();
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
-      stopFrames();
+      frames.dispose();
+      requestFrameRef.current = null;
+      reducedMotion.removeEventListener('change', frames.request);
       window.removeEventListener('resize', handleResize);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('click', onPointerClick);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
+      canvas.removeEventListener('click', onPointerClick);
 
-      assemblies.forEach((item) => {
-        item.plaqueTex.dispose();
-        item.cupTex.dispose();
-        item.cupMat.dispose();
-        item.metalMat.dispose();
-        item.accentMat.dispose();
+      const resources = new Set();
+      scene.traverse(({ geometry, material }) => {
+        if (geometry) resources.add(geometry);
+        if (material) resources.add(material);
+        if (material?.map) resources.add(material.map);
       });
-      outlineMat.dispose();
-      lineMat.dispose();
-      baseMat.dispose();
-      shelfMat.dispose();
+      resources.forEach((resource) => resource.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -797,11 +913,36 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
     };
   }, []);
 
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSectionVisible(entry.isIntersecting && entry.intersectionRatio >= 0.35);
+      },
+      { threshold: [0, 0.2, 0.35, 0.5] }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (isSectionVisible) return;
+    const timer = setTimeout(() => {
+      setIsPhotoExpanded(false);
+      setPhotoModal(null);
+      setSelectedIdx(null);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [isSectionVisible]);
+
   const selectedWin = selectedIdx !== null ? TROPHY_WINS[selectedIdx] : null;
   const hoveredWin = hoveredIdx !== null ? TROPHY_WINS[hoveredIdx] : null;
 
+  const Root = embedded ? 'div' : 'main';
+
   return (
-    <main className="trophy-page-root" id="trophies">
+    <Root className="trophy-page-root" id={embedded ? undefined : 'trophies'} ref={rootRef}>
       {/* Top Header Strip */}
       <div className="trophy-topbar">
         <div className="trophy-topbar-left">
@@ -812,14 +953,27 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
         </div>
 
         <div className="trophy-topbar-right">
-          <span className="trophy-hint-pill">HOVER TO SPIN · CLICK TO INSPECT</span>
-          <button
-            type="button"
-            className="comic-back-link"
-            onClick={onBackToPortfolio}
+          {hasWebGL && <span className="trophy-hint-pill">HOVER TO SPIN · CLICK TO INSPECT</span>}
+          <select
+            className={`trophy-keyboard-select ${hasWebGL ? '' : 'is-fallback'}`}
+            aria-label="Choose a trophy"
+            value={selectedIdx ?? ''}
+            onChange={(event) => setSelectedIdx(event.target.value === '' ? null : Number(event.target.value))}
           >
-            ← BACK TO PORTFOLIO
-          </button>
+            <option value="">Choose a trophy</option>
+            {TROPHY_WINS.map((win, index) => (
+              <option value={index} key={win.num}>{win.hackathon}</option>
+            ))}
+          </select>
+          {!embedded && (
+            <button
+              type="button"
+              className="comic-back-link"
+              onClick={onBackToPortfolio}
+            >
+              ← BACK TO PORTFOLIO
+            </button>
+          )}
         </div>
       </div>
 
@@ -842,7 +996,11 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
 
       {/* Selected Trophy Comic Breakdown Card */}
       {selectedWin && (
-        <aside className="trophy-detail-card" aria-label={selectedWin.hackathon}>
+        <aside
+          className={`trophy-detail-card ${!isSectionVisible ? 'is-faded' : ''}`}
+          aria-label={selectedWin.hackathon}
+          aria-hidden={!isSectionVisible}
+        >
           <div className="trophy-detail-top">
             <span
               className="trophy-detail-badge"
@@ -860,10 +1018,30 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
           </div>
 
           <div className="trophy-detail-year">
-            {selectedWin.hackathon} // {selectedWin.year}
+            {selectedWin.year
+              ? `${selectedWin.hackathon} // ${selectedWin.year}`
+              : selectedWin.hackathon}
           </div>
           <h2 className="trophy-detail-project">{selectedWin.project}</h2>
           <p className="trophy-detail-summary">{selectedWin.summary}</p>
+          {selectedWin.photos?.length > 0 && (
+            <div className="trophy-detail-photos">
+              {selectedWin.photos.map(({ src, alt }, idx) => {
+                const galleryUrl = `${import.meta.env.BASE_URL}trophies/`;
+                return (
+                  <button
+                    key={src}
+                    type="button"
+                    className="trophy-photo-thumb"
+                    onClick={(e) => handleOpenPhotoPreview(selectedWin.photos, idx, e)}
+                    aria-label={alt || `Preview ${selectedWin.hackathon} photo ${idx + 1}`}
+                  >
+                    <img src={`${galleryUrl}previews/${src}`} alt={alt} loading="lazy" decoding="async" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="trophy-detail-specs">
             <div className="trophy-spec-box">
@@ -894,11 +1072,12 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
               <button
                 type="button"
                 className="trophy-arrow-btn"
-                onClick={() =>
+                onClick={() => {
+                  playSfx('trophy');
                   setSelectedIdx(
                     (selectedIdx - 1 + TROPHY_WINS.length) % TROPHY_WINS.length
-                  )
-                }
+                  );
+                }}
                 aria-label="Previous trophy"
               >
                 ←
@@ -906,9 +1085,10 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
               <button
                 type="button"
                 className="trophy-arrow-btn"
-                onClick={() =>
-                  setSelectedIdx((selectedIdx + 1) % TROPHY_WINS.length)
-                }
+                onClick={() => {
+                  playSfx('trophy');
+                  setSelectedIdx((selectedIdx + 1) % TROPHY_WINS.length);
+                }}
                 aria-label="Next trophy"
               >
                 →
@@ -918,26 +1098,81 @@ export default function TrophyShelfPage({ onBackToPortfolio }) {
         </aside>
       )}
 
-      {/* Bottom Quick-Jump Bar (#01 - #11) */}
-      <nav className="trophy-bottom-bar" aria-label="Trophy quick select">
-        <span className="trophy-bottom-label">
-          {selectedWin
-            ? `INSPECTING #${selectedWin.num} — ${selectedWin.hackathon}`
-            : '11 WINS // CLICK ANY TROPHY'}
-        </span>
-        <div className="trophy-pills-row">
-          {TROPHY_WINS.map((win, idx) => (
-            <button
-              key={win.id}
-              type="button"
-              className={`trophy-num-btn ${selectedIdx === idx ? 'is-active' : ''}`}
-              onClick={() => setSelectedIdx(idx)}
+      {photoModal && (() => {
+        const activePhoto = photoModal.photos[photoModal.index];
+        if (!activePhoto) return null;
+        const galleryUrl = `${import.meta.env.BASE_URL}trophies/`;
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const targetW = Math.min(880, vw * 0.9);
+        const dx = (photoModal.originRect?.left ?? vw * 0.5) + (photoModal.originRect?.width ?? 160) * 0.5 - vw * 0.5;
+        const dy = (photoModal.originRect?.top ?? vh * 0.5) + (photoModal.originRect?.height ?? 120) * 0.5 - vh * 0.5;
+        const originScale = Math.max(0.18, Math.min(0.85, (photoModal.originRect?.width ?? 160) / targetW));
+
+        return (
+          <div
+            className={`project-modal-backdrop ${isPhotoExpanded ? 'is-open' : ''}`}
+            onClick={handleClosePhotoPreview}
+            role="dialog"
+            aria-modal="true"
+            aria-label={activePhoto.alt || 'Trophy photo preview'}
+          >
+            <div
+              className={`project-modal project-modal-photo ${isPhotoExpanded ? 'is-open' : ''}`}
+              style={{
+                '--origin-x': `${dx}px`,
+                '--origin-y': `${dy}px`,
+                '--origin-scale': originScale,
+              }}
+              onClick={(e) => e.stopPropagation()}
             >
-              {win.num}
-            </button>
-          ))}
-        </div>
-      </nav>
-    </main>
+              <div className="project-modal-tape" aria-hidden="true" />
+              <div
+                className="project-modal-img-frame"
+                style={{ background: `center / cover url(${galleryUrl}previews/${activePhoto.src})` }}
+              >
+                <img
+                  src={`${galleryUrl}${activePhoto.src}`}
+                  alt={activePhoto.alt || ''}
+                  decoding="async"
+                  className="project-modal-img"
+                />
+              </div>
+              <div className="project-modal-footer" style={{ justifyContent: 'space-between', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {photoModal.photos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="corner-pill"
+                        onClick={() => handleStepPhotoPreview(-1)}
+                        aria-label="Previous photo"
+                      >
+                        ‹ PREV
+                      </button>
+                      <button
+                        type="button"
+                        className="corner-pill"
+                        onClick={() => handleStepPhotoPreview(1)}
+                        aria-label="Next photo"
+                      >
+                        NEXT ›
+                      </button>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="corner-pill"
+                  onClick={handleClosePhotoPreview}
+                >
+                  Close ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+    </Root>
   );
 }

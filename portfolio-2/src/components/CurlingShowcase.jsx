@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useNearby } from '../utils/performance';
+import { saveData, useNearby } from '../utils/performance';
+import { PORTFOLIO_CARDS, previewUrl } from '../utils/cardPhotos';
+import { playSfx } from '../utils/sfx';
 const CurvedRibbonCanvas = React.lazy(() => import('./CurvedRibbonCanvas'));
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,9 +13,10 @@ gsap.registerPlugin(ScrollTrigger);
  */
 export default function CurlingShowcase() {
   const sectionRef = useRef(null);
-  const nearby = useNearby(sectionRef, 1250);
+  const nearby = useNearby(sectionRef, saveData ? 480 : 950);
   const progressRef = useRef(0);
-  const [progress, setProgress] = useState(0);
+  const requestFrameRef = useRef(null);
+  const headingRef = useRef(null);
   const [selectedPreview, setSelectedPreview] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const closeTimerRef = useRef(null);
@@ -25,6 +28,7 @@ export default function CurlingShowcase() {
     }
     setIsExpanded(false);
     setSelectedPreview(payload);
+    playSfx('expand');
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         setIsExpanded(true);
@@ -33,6 +37,7 @@ export default function CurlingShowcase() {
   }, []);
 
   const handleClosePreview = React.useCallback(() => {
+    playSfx('collapse');
     setIsExpanded(false);
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
@@ -41,14 +46,31 @@ export default function CurlingShowcase() {
     }, 320);
   }, []);
 
+  const handleStepPreview = React.useCallback((dir) => {
+    setSelectedPreview((prev) => {
+      if (!prev) return prev;
+      const currentIdx = PORTFOLIO_CARDS.findIndex((c) => c.id === prev.card.id);
+      const nextIdx = (currentIdx + dir + PORTFOLIO_CARDS.length) % PORTFOLIO_CARDS.length;
+      const nextCard = PORTFOLIO_CARDS[nextIdx];
+      playSfx('flip');
+      return {
+        ...prev,
+        card: nextCard,
+        preview: previewUrl(nextCard),
+      };
+    });
+  }, []);
+
   useEffect(() => {
     if (!selectedPreview) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') handleClosePreview();
+      else if (e.key === 'ArrowRight') handleStepPreview(1);
+      else if (e.key === 'ArrowLeft') handleStepPreview(-1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedPreview, handleClosePreview]);
+  }, [selectedPreview, handleClosePreview, handleStepPreview]);
 
   useEffect(() => () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -61,8 +83,17 @@ export default function CurlingShowcase() {
       end: 'bottom bottom',
       scrub: 0.55,
       onUpdate: (self) => {
-        progressRef.current = self.progress;
-        setProgress(self.progress);
+        const progress = self.progress;
+        progressRef.current = progress;
+        requestFrameRef.current?.();
+
+        const split = Math.max(0, Math.min(1, (progress - 0.04) / 0.44));
+        const eased = split < 0.5 ? 4 * split ** 3 : 1 - (-2 * split + 2) ** 3 / 2;
+        const fade = 1 - Math.max(0, Math.min(1, (progress - 0.44) / 0.16));
+        const heading = headingRef.current;
+        if (!heading) return;
+        heading.style.opacity = fade;
+        heading.style.setProperty('--ribbon-word-shift', `${eased * 30}vw`);
       },
     });
 
@@ -71,24 +102,14 @@ export default function CurlingShowcase() {
     };
   }, []);
 
-  // Kinetic split of "DESIGN IN" and "MOTION" synced with the 12-card spline
-  const rawSplit = Math.max(0, Math.min(1, (progress - 0.04) / 0.44));
-  const splitFactor =
-    rawSplit < 0.5
-      ? 4 * rawSplit * rawSplit * rawSplit
-      : 1 - Math.pow(-2 * rawSplit + 2, 3) / 2;
-  const textFade = 1 - Math.max(0, Math.min(1, (progress - 0.44) / 0.16));
-  const designShift = splitFactor * 30;
-  const motionShift = -splitFactor * 30;
-
   return (
     <>
       <section ref={sectionRef} className="motion-section" id="work">
         <div className="motion-sticky">
-          <div className="hero-typography" style={{ opacity: textFade }}>
+          <div className="hero-typography" ref={headingRef}>
             <div
               className="hero-word"
-              style={{ transform: `translate3d(${designShift}vw, 0, 0)` }}
+              style={{ transform: 'translate3d(var(--ribbon-word-shift, 0px), 0, 0)' }}
             >
               I LIKE TO
             </div>
@@ -99,7 +120,7 @@ export default function CurlingShowcase() {
 
             <div
               className="hero-word"
-              style={{ transform: `translate3d(${motionShift}vw, 0, 0)` }}
+              style={{ transform: 'translate3d(calc(-1 * var(--ribbon-word-shift, 0px)), 0, 0)' }}
             >
               <span className="hero-word-build">BUILD</span> STUFF
             </div>
@@ -108,6 +129,7 @@ export default function CurlingShowcase() {
           {nearby && <React.Suspense fallback={null}>
           <CurvedRibbonCanvas
             progressRef={progressRef}
+            requestFrameRef={requestFrameRef}
             onSelectCard={handleSelectCard}
           />
           </React.Suspense>}
@@ -118,9 +140,12 @@ export default function CurlingShowcase() {
               className="corner-pill"
               onClick={(e) => {
                 e.preventDefault();
-                document
-                  .getElementById('stack')
-                  ?.scrollIntoView({ behavior: 'smooth' });
+                const el = document.getElementById('stack');
+                if (!el) return;
+                window.scrollTo({
+                  top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
+                  behavior: 'smooth',
+                });
               }}
             >
               TECH STACK ↓
@@ -161,13 +186,28 @@ export default function CurlingShowcase() {
                 <img
                   src={card.imageUrl}
                   alt={card.title}
+                  decoding="async"
                   className="project-modal-img"
                 />
               </div>
-              <div className="project-modal-footer">
-                <div>
-                  <div className="project-modal-tag">{card.tag}</div>
-                  <h3 className="project-modal-title">{card.title}</h3>
+              <div className="project-modal-footer" style={{ justifyContent: 'space-between', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="corner-pill"
+                    onClick={() => handleStepPreview(-1)}
+                    aria-label="Previous photo"
+                  >
+                    ‹ PREV
+                  </button>
+                  <button
+                    type="button"
+                    className="corner-pill"
+                    onClick={() => handleStepPreview(1)}
+                    aria-label="Next photo"
+                  >
+                    NEXT ›
+                  </button>
                 </div>
                 <button
                   type="button"

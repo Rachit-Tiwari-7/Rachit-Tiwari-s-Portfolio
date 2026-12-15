@@ -1,11 +1,9 @@
-import { visibleFrames, pixelRatio, useNearby, reducedMotion } from '../utils/performance';
+import { useNearby, reducedMotion, easeInOutCubic } from '../utils/performance';
+import { playSfx } from '../utils/sfx';
 // @refresh reset
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
+const AcademicStats3D = React.lazy(() => import('./AcademicStats3D'));
 
 /**
  * Big cartoonish comic-book BOOM! starburst SVG that pops over the sphere
@@ -113,88 +111,15 @@ const SPHERE_PHRASES = [
   { id: 'break-rebuild', text: 'BUILD, BREAK & REBUILD', accent: '#121435', lat: 0.15, lon: -0.05 },
 ];
 
-/**
- * Draws the transparent-background equirectangular kinetic typography texture
- * using Syne 800 so the 3D sphere and the flying/landed words share the exact same font.
- */
-function paintKineticSphereCanvas(canvas) {
-  const w = canvas.width;
-  const h = canvas.height;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
-
-  const bands = [
-    'AI SYSTEMS  •  AGENTIC WORKFLOWS  •  ',
-    'AUTOMATION  •  ML PIPELINES  •  DATA SCIENCE  •  ',
-    'FAST LEARNER  •  BUILD, BREAK & REBUILD  •  ',
-    'AI SYSTEMS  •  AUTONOMOUS INFRA  •  AUTOMATION  •  ',
-    'AGENTIC WORKFLOWS  •  ML PIPELINES  •  ',
-    'DATA SCIENCE  •  AI SYSTEMS  •  FAST LEARNER  •  ',
-    'BUILD, BREAK & REBUILD  •  AGENTIC AI  •  ',
-    'AUTOMATION  •  ML PIPELINES  •  AI INFRA  •  ',
-    'DATA SCIENCE  •  AGENTIC WORKFLOWS  •  ',
-    'AI SYSTEMS  •  FAST LEARNER  •  AUTOMATION  •  ',
-    'ML PIPELINES  •  BUILD, BREAK & REBUILD  •  ',
-    'AGENTIC WORKFLOWS  •  DATA SCIENCE  •  ',
-  ];
-
-  const bandH = h / bands.length;
-  bands.forEach((phrase, i) => {
-    const yCenter = i * bandH + bandH * 0.5;
-    ctx.font = '400 60px "Bungee", "Syne", sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = i % 4 === 2 ? '#2E5BFF' : '#121435';
-
-    const unitW = ctx.measureText(phrase).width;
-    const repeats = Math.ceil(w / unitW) + 2;
-    const offsetX = -((i * 190) % unitW);
-    for (let r = 0; r < repeats; r++) {
-      ctx.fillText(phrase, offsetX + r * unitW, yCenter);
-    }
-  });
-}
-
-function createKineticSphereTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
-  paintKineticSphereCanvas(canvas);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 16;
-  tex.wrapS = THREE.RepeatWrapping;
-
-  // Repaint once the local display font finishes loading so canvas never falls back
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.load("800 48px Syne").then(() => {
-      paintKineticSphereCanvas(canvas);
-      tex.needsUpdate = true;
-    });
-  }
-  return tex;
-}
-
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function easeOutBackSoft(t) {
-  const c1 = 1.15;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
-
 export default function AboutSphereTestPage({ onBackToPortfolio, embedded = false }) {
   const mountRef = useRef(null);
-  const nearby = useNearby(mountRef);
+  const nearby = useNearby(mountRef, 240);
   const active = nearby || !embedded;
   const Root = embedded ? 'section' : 'main';
   const proseRef = useRef(null);
   const blankRefs = useRef({});
   const flyingRefs = useRef({});
-  const cameraRef = useRef(null);
-  const sphereMeshRef = useRef(null);
+  const sceneRef = useRef(null);
   const flightRafRef = useRef(0);
   const boomTimerRef = useRef(0);
   const phaseRef = useRef('sphere');
@@ -212,239 +137,29 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
   }, [phase]);
 
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container || !active) return undefined;
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      38,
-      container.clientWidth / Math.max(1, container.clientHeight),
-      0.1,
-      40
-    );
-    camera.position.set(0, 0, 5.6);
-    cameraRef.current = camera;
-
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
-
-    // 1) Main Transparent-Background Kinetic Typography 3D Sphere
-    const sphereTex = createKineticSphereTexture();
-    const sphereGeo = new THREE.SphereGeometry(1.68, 48, 36);
-    const sphereMat = new THREE.MeshBasicMaterial({
-      map: sphereTex,
-      transparent: true,
-      alphaTest: 0.06,
-      opacity: 1,
-      side: THREE.FrontSide,
+    if (!active) return;
+    let disposed = false;
+    import('./AboutSphereScene').then(({ mountAboutSphere }) => {
+      if (!disposed) sceneRef.current = mountAboutSphere(mountRef.current, explodedRef);
     });
-    const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
-    sphereMesh.rotation.z = -0.22;
-    sphereMesh.rotation.x = 0.18;
-    sphereMeshRef.current = sphereMesh;
-
-    // Faint back-hemisphere ghost text so the transparent sphere reads as 3D
-    const backSphereMat = new THREE.MeshBasicMaterial({
-      map: sphereTex,
-      transparent: true,
-      opacity: 0.11,
-      depthWrite: false,
-      side: THREE.BackSide,
-    });
-    const backSphereMesh = new THREE.Mesh(sphereGeo, backSphereMat);
-    sphereMesh.add(backSphereMesh);
-    scene.add(sphereMesh);
-
-    // 2) Curved 3D Text-Ribbon Patches that peel off the sphere smoothly on click
-    const ribbonPatches = [];
-    const rows = 4;
-    const cols = 5;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const phiStart = (c / cols) * Math.PI * 2;
-        const phiLen = (Math.PI * 2) / cols;
-        const thetaStart = 0.25 + (r / rows) * (Math.PI - 0.5);
-        const thetaLen = (Math.PI - 0.5) / rows;
-
-        const patchGeo = new THREE.SphereGeometry(
-          1.68,
-          10,
-          4,
-          phiStart,
-          phiLen,
-          thetaStart,
-          thetaLen
-        );
-        const patchMat = new THREE.MeshBasicMaterial({
-          map: sphereTex,
-          transparent: true,
-          alphaTest: 0.05,
-          opacity: 0,
-          side: THREE.DoubleSide,
-        });
-        const patchMesh = new THREE.Mesh(patchGeo, patchMat);
-
-        // Radial + tangential swirl vector from patch center
-        const midPhi = phiStart + phiLen * 0.5;
-        const midTheta = thetaStart + thetaLen * 0.5;
-        const radial = new THREE.Vector3(
-          -Math.cos(midPhi) * Math.sin(midTheta),
-          Math.cos(midTheta),
-          Math.sin(midPhi) * Math.sin(midTheta)
-        ).normalize();
-        const tangent = new THREE.Vector3(-radial.z, 0.25, radial.x).normalize();
-
-        patchMesh.userData = {
-          radial,
-          tangent,
-          baseVel: new THREE.Vector3(),
-          vel: new THREE.Vector3(),
-          rotVel: new THREE.Vector3(
-            (Math.random() - 0.5) * 2.4,
-            (Math.random() - 0.5) * 3.2,
-            (Math.random() - 0.5) * 2.4
-          ),
-        };
-        patchMesh.visible = false;
-        scene.add(patchMesh);
-        ribbonPatches.push(patchMesh);
-      }
-    }
-
-    let pointerX = 0;
-    let pointerY = 0;
-    const onPointerMove = (e) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    };
-    renderer.domElement.addEventListener('pointermove', onPointerMove);
-
-    let wasExploded = false;
-    let explodeTime = 0;
-    let reformTime = 1;
-    const clock = new THREE.Clock();
-
-    const animate = () => {
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const isExploded = explodedRef.current;
-
-      if (!isExploded) {
-        if (wasExploded) {
-          wasExploded = false;
-          reformTime = 0;
-          sphereMesh.visible = true;
-          ribbonPatches.forEach((p) => {
-            p.visible = false;
-          });
-        }
-        reformTime = Math.min(1, reformTime + dt * 2.2);
-        const reformEase = easeOutBackSoft(reformTime);
-        sphereMesh.scale.setScalar(0.4 + 0.6 * reformEase);
-        sphereMat.opacity = Math.min(1, reformTime * 1.4);
-        backSphereMat.opacity = 0.11 * Math.min(1, reformTime * 1.4);
-
-        // Smooth continuous 3D spin + subtle pointer tilt
-        if (!reducedMotion.matches) sphereMesh.rotation.y += 0.36 * dt;
-        sphereMesh.rotation.x += (0.18 - pointerY * 0.22 - sphereMesh.rotation.x) * Math.min(1, dt * 4);
-        sphereMesh.rotation.z += (-0.22 + pointerX * 0.14 - sphereMesh.rotation.z) * Math.min(1, dt * 4);
-      } else {
-        if (!wasExploded) {
-          wasExploded = true;
-          explodeTime = 0;
-          // Spawn curved text-ribbon patches at the sphere's exact current orientation
-          ribbonPatches.forEach((p, idx) => {
-            p.visible = true;
-            p.position.set(0, 0, 0);
-            p.rotation.copy(sphereMesh.rotation);
-            p.scale.setScalar(1);
-            p.material.opacity = 0.95;
-
-            const worldDir = p.userData.radial.clone().applyEuler(sphereMesh.rotation);
-            const worldTan = p.userData.tangent.clone().applyEuler(sphereMesh.rotation);
-            const speed = 1.6 + (idx % 5) * 0.35;
-            p.userData.vel
-              .copy(worldDir)
-              .multiplyScalar(speed)
-              .addScaledVector(worldTan, 1.35);
-          });
-        }
-
-        explodeTime += dt;
-
-        // Smoothly swell & dissolve the main sphere over 0.36s instead of snapping off
-        if (explodeTime < 0.38) {
-          const t = explodeTime / 0.38;
-          const swell = 1 + 0.34 * easeInOutCubic(t);
-          sphereMesh.scale.setScalar(swell);
-          sphereMesh.rotation.y += (0.36 + t * 3.2) * dt;
-          sphereMat.opacity = Math.max(0, 1 - t);
-          backSphereMat.opacity = 0.11 * Math.max(0, 1 - t);
-        } else {
-          sphereMesh.visible = false;
-        }
-
-        // Peel & spiral the curved text ribbons outward with smooth air drag
-        const drag = Math.pow(0.18, dt);
-        ribbonPatches.forEach((p) => {
-          if (!p.visible) return;
-          p.position.addScaledVector(p.userData.vel, dt);
-          p.userData.vel.multiplyScalar(drag);
-          p.rotation.x += p.userData.rotVel.x * dt;
-          p.rotation.y += p.userData.rotVel.y * dt;
-          p.rotation.z += p.userData.rotVel.z * dt;
-          p.scale.setScalar(1 + explodeTime * 0.25);
-          p.material.opacity = Math.max(0, 0.95 - explodeTime * 0.92);
-          if (p.material.opacity <= 0.01) p.visible = false;
-        });
-      }
-
-      renderer.render(scene, camera);
-    };
-    const stopFrames = visibleFrames(container, animate, true);
-
-    const handleResize = () => {
-      if (!container) return;
-      const w = container.clientWidth;
-      const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(pixelRatio());
-      renderer.setSize(w, h);
-    };
-    window.addEventListener('resize', handleResize);
-
     return () => {
+      disposed = true;
       clearTimeout(boomTimerRef.current);
-      stopFrames();
       cancelAnimationFrame(flightRafRef.current);
-      window.removeEventListener('resize', handleResize);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      sphereGeo.dispose();
-      sphereMat.dispose();
-      sphereTex.dispose();
-      backSphereMat.dispose();
-      ribbonPatches.forEach((p) => {
-        p.geometry.dispose();
-        p.material.dispose();
-      });
-      renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
     };
   }, [active]);
 
   const handleExplodeSphere = useCallback((manual = true) => {
     if (phaseRef.current !== 'sphere') return;
+    if (manual && mountRef.current?.dataset.sphereDragged === '1') {
+      mountRef.current.dataset.sphereDragged = '0';
+      return;
+    }
     const container = mountRef.current;
     if (!container) return;
-    const camera = cameraRef.current;
-    const sphereMesh = sphereMeshRef.current;
+    if (manual) playSfx('boom');
 
     const originRect = container.getBoundingClientRect();
     const originX = originRect.left + originRect.width / 2;
@@ -455,15 +170,8 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
       let fromX = originX;
       let fromY = originY;
 
-      if (camera && sphereMesh) {
-        const radius = 1.62;
-        const localPos = new THREE.Vector3(
-          radius * Math.cos(item.lat) * Math.sin(item.lon),
-          radius * Math.sin(item.lat),
-          radius * Math.cos(item.lat) * Math.cos(item.lon)
-        );
-        localPos.applyEuler(sphereMesh.rotation);
-        const ndc = localPos.project(camera);
+      const ndc = sceneRef.current?.project(item.lat, item.lon);
+      if (ndc) {
         fromX = originRect.left + (ndc.x * 0.5 + 0.5) * originRect.width;
         fromY = originRect.top + (-ndc.y * 0.5 + 0.5) * originRect.height;
       }
@@ -581,37 +289,6 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
     flightRafRef.current = requestAnimationFrame(stepFlight);
   }, []);
 
-  const handleReform = useCallback(() => {
-    cancelAnimationFrame(flightRafRef.current);
-    clearTimeout(boomTimerRef.current);
-    setBoomActive(false);
-    setFlyingWords([]);
-    setFilledMap({});
-    phaseRef.current = 'sphere';
-    setPhase('sphere');
-  }, []);
-
-  // Trigger cartoonish BOOM! explosion automatically on scroll into the About section
-  useEffect(() => {
-    const triggerEl = proseRef.current;
-    if (!triggerEl) return undefined;
-
-    const st = ScrollTrigger.create({
-      trigger: triggerEl,
-      start: 'top 68%',
-      onEnter: () => {
-        handleExplodeSphere(false);
-      },
-      onLeaveBack: () => {
-        handleReform();
-      },
-    });
-
-    return () => {
-      st.kill();
-    };
-  }, [handleExplodeSphere, handleReform]);
-
   const renderBlank = (id, widthCh = 15) => {
     const phrase = SPHERE_PHRASES.find((p) => p.id === id);
     const isFilled = Boolean(filledMap[id]);
@@ -624,7 +301,42 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
         style={{
           minWidth: isFilled ? 'auto' : `${widthCh}ch`,
           '--blank-accent': phrase?.accent || '#2E5BFF',
+          cursor: isFilled ? 'pointer' : undefined,
         }}
+        role={isFilled ? 'button' : undefined}
+        tabIndex={isFilled ? 0 : undefined}
+        title={isFilled ? 'Jump to Tech Stack ↓' : undefined}
+        onClick={
+          isFilled
+            ? () => {
+                playSfx('click');
+                const el = document.getElementById('stack');
+                if (el) {
+                  window.scrollTo({
+                    top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
+                    behavior: 'smooth',
+                  });
+                }
+              }
+            : undefined
+        }
+        onKeyDown={
+          isFilled
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  playSfx('click');
+                  const el = document.getElementById('stack');
+                  if (el) {
+                    window.scrollTo({
+                      top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
+                      behavior: 'smooth',
+                    });
+                  }
+                }
+              }
+            : undefined
+        }
       >
         {isFilled ? phrase.text : '\u00A0'}
       </span>
@@ -644,49 +356,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
         </button>}
       </div>
 
-      {/* Vertical Scroll Stage: Sphere up top -> BOOM! on scroll -> About Me below */}
-      <section className="sphere-test-stage sphere-test-stage--vertical">
-        {/* Upper Level: 3D Kinetic Text Sphere + Cartoonish BOOM! Burst */}
-        <div className="sphere-canvas-zone">
-          <div
-            className={`sphere-canvas-mount ${phase === 'sphere' ? 'is-clickable' : ''}`}
-            ref={mountRef}
-            onClick={() => handleExplodeSphere()}
-            role={phase === 'sphere' ? 'button' : undefined}
-            tabIndex={phase === 'sphere' ? 0 : undefined}
-            onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && phase === 'sphere') {
-                e.preventDefault();
-                handleExplodeSphere();
-              }
-            }}
-            aria-label="Scroll down or click the 3D text sphere to trigger the BOOM explosion"
-          >
-            {boomActive && <CartoonBoomBurst />}
-          </div>
-
-          {phase === 'sphere' && (
-            <button
-              type="button"
-              className="sphere-cta-pill"
-              onClick={() => handleExplodeSphere()}
-            >
-              SCROLL DOWN OR CLICK TO BOOM ↓
-            </button>
-          )}
-
-          {phase === 'filled' && (
-            <button
-              type="button"
-              className="sphere-cta-pill sphere-cta-pill--reform"
-              onClick={handleReform}
-            >
-              REFORM 3D SPHERE ↺
-            </button>
-          )}
-        </div>
-
-        {/* Lower Level: Main About Me Narrative with Dashed Blanks */}
+      {/* Left-Right Split Stage: About Card on Left, 3D Sphere / Bouncing Core on Right */}
+      <section className="sphere-test-stage sphere-test-stage--split">
+        {/* Left Side: Main About Me Narrative with Dashed Blanks */}
         <article className="sphere-about-prose" ref={proseRef}>
           <div className="sphere-prose-kicker">ABOUT ME // FILL-IN-THE-CHAOS</div>
           <h1 className="sphere-prose-headline">
@@ -703,7 +375,36 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
             <span className="sphere-prose-tenx">10×</span> cleaner.
           </p>
         </article>
+
+        {/* Right Side: 3D Kinetic Text Sphere -> White Silhouette + Bouncing AGENTIC / AI / ML */}
+        <div className="sphere-canvas-zone">
+          <div
+            className={`sphere-canvas-mount ${phase === 'sphere' ? 'is-clickable' : ''}`}
+            ref={mountRef}
+            onClick={() => handleExplodeSphere()}
+            role={phase === 'sphere' ? 'button' : undefined}
+            tabIndex={phase === 'sphere' ? 0 : undefined}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && phase === 'sphere') {
+                e.preventDefault();
+                handleExplodeSphere();
+              }
+            }}
+            aria-label="Click the 3D text sphere to trigger the BOOM explosion"
+          >
+            {phase === 'sphere' && (
+              <span className="sphere-thought-bubble" aria-hidden="true">
+                click me!
+              </span>
+            )}
+            {boomActive && <CartoonBoomBurst />}
+          </div>
+        </div>
       </section>
+
+      <React.Suspense fallback={null}>
+        <AcademicStats3D />
+      </React.Suspense>
 
       {/* Flying Words Portal (travels along smooth circular Bezier arc -> exact dashed blanks) */}
       {flyingWords.map((fw) => (

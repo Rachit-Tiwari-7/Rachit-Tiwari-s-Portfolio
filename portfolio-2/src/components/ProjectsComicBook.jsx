@@ -1,29 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { COMIC_PROJECTS } from '../utils/projectsComicData';
-
-gsap.registerPlugin(ScrollTrigger);
-
-// Scroll progress windows [start, end] for each of the 8 turning leaves:
-// Leaf 0 = Cover -> Spread 1; Leaf 1..6 = Spread 1->2 .. Spread 6->7; Leaf 7 = Spread 7 -> Finale Spread 8.
-const LEAF_RANGES = [
-  [0.02, 0.11],
-  [0.14, 0.22],
-  [0.25, 0.33],
-  [0.36, 0.44],
-  [0.47, 0.55],
-  [0.58, 0.66],
-  [0.69, 0.77],
-  [0.80, 0.89],
-];
-
-// Target scroll progress when clicking a chapter button (lands centered on that spread)
-const CHAPTER_TARGETS = [0.125, 0.235, 0.345, 0.455, 0.565, 0.675, 0.785, 0.95];
-
-function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
-}
+import React, { useEffect, useRef } from 'react';
+import { COMIC_PROJECTS, COMIC_SPREAD_COUNT } from '../utils/projectsComicData';
+import { reducedMotion } from '../utils/performance';
+import { useComicBookMotion } from './useComicBookMotion';
 
 /**
  * JoJo-style inked manga hand that sweeps in, pinches the page edge,
@@ -130,7 +108,7 @@ function JoJoPinchingHand({ handRef }) {
  * Rearranged Manga Panel Left Page — 6 distinct asymmetric panel layouts (layout-0 .. layout-5)
  * inspired by Image 2's dynamic manga gutters and slanted cuts.
  */
-function LeftProjectPage({ project, layoutIndex }) {
+function LeftProjectPage({ project, layoutIndex, loadImage = true, lazyImage = true }) {
   const layoutClass = `manga-layout--${(layoutIndex % 6) + 1}`;
 
   return (
@@ -154,13 +132,41 @@ function LeftProjectPage({ project, layoutIndex }) {
         </div>
 
         {/* Panel B: Visual Artwork Panel */}
-        <div className="manga-panel manga-panel--art">
-          <img src={project.image} alt={project.title} className="comic-panel-img" loading="lazy" />
-          <div className="comic-panel-halftone" aria-hidden="true" />
-          <span className="comic-status-sticker" style={{ '--panel-accent': project.accent }}>
-            {project.status}
-          </span>
-        </div>
+        <figure className="manga-panel manga-panel--art">
+          <div className="comic-artwork">
+            {loadImage && (
+              <img
+                src={`/project-covers/${project.id}.webp`}
+                alt={project.imageAlt}
+                className="comic-panel-img"
+                width="640"
+                height="960"
+                loading={lazyImage ? 'lazy' : 'eager'}
+                decoding="async"
+              />
+            )}
+          </div>
+          <figcaption className="comic-art-caption">
+            <span className="comic-art-status">{project.status}</span>
+            <span>{project.imageCaption}</span>
+            {project.imageDetails && <small>{project.imageDetails}</small>}
+            {project.imageSteps && (
+              <ol className="comic-art-steps" aria-label="Hackathon workflow">
+                {project.imageSteps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+            )}
+            {project.imageLegend && (
+              <ul className="comic-art-legend" aria-label="Segmentation mask legend">
+                {project.imageLegend.map(({ label, color }) => (
+                  <li key={label}>
+                    <span className="comic-mask-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </figcaption>
+        </figure>
 
         {/* Panel C: Narration / Synopsis Box */}
         <div className="manga-panel manga-panel--synopsis">
@@ -278,8 +284,8 @@ function CoverFront() {
     <div className="comic-cover-front">
       <div className="comic-cover-speedlines" aria-hidden="true" />
       <div className="comic-cover-top">
-        <span className="comic-cover-issue">02 // PROJECTS · 07 BUILDS</span>
-        <span className="comic-cover-price">16 PAGES</span>
+        <span className="comic-cover-issue">02 // PROJECTS · {String(COMIC_PROJECTS.length).padStart(2, '0')} BUILDS</span>
+        <span className="comic-cover-price">{COMIC_SPREAD_COUNT * 2} PAGES</span>
       </div>
 
       <div className="comic-cover-emblem">
@@ -296,7 +302,7 @@ function CoverFront() {
       </div>
 
       <div className="comic-cover-strip">
-        <span>SCROLL DOWN TO OPEN</span>
+        <span>CLICK TO OPEN</span>
         <span className="comic-cover-arrow">▼</span>
       </div>
     </div>
@@ -434,258 +440,185 @@ function FinaleRightPage({ onBackToPortfolio }) {
   );
 }
 
-export default function ProjectsComicBook({ onBackToPortfolio }) {
-  const trackRef = useRef(null);
-  const bookRef = useRef(null);
-  const leftBoardRef = useRef(null);
-  const edgesRef = useRef([]);
-  const handRef = useRef(null);
-  const leafRefs = useRef([]);
-  const stRef = useRef(null);
-  const [activeSpread, setActiveSpread] = useState(-1);
+export default function ProjectsComicBook({ onBackToPortfolio, mobile }) {
+  if (mobile) return <MobileProjects onBackToPortfolio={onBackToPortfolio} />;
+  return <DesktopProjects onBackToPortfolio={onBackToPortfolio} />;
+}
+
+function BookStack({ side, stackRef }) {
+  return (
+    <div className={`comic-binding comic-binding--${side}`} ref={stackRef} aria-hidden="true">
+      <div className="comic-binding-board" />
+      <div className="comic-paper-block">
+        <div className="comic-paper-edge comic-paper-edge--fore" />
+        <div className="comic-paper-edge comic-paper-edge--top" />
+        <div className="comic-paper-edge comic-paper-edge--bottom" />
+      </div>
+    </div>
+  );
+}
+
+function ProjectSectionSign() {
+  return <h2 className="comic-section-sign">Projects</h2>;
+}
+
+function DesktopProjects({ onBackToPortfolio }) {
+  const {
+    stageRef, bookRef, stackRefs, leafRefs, handRef, phase, activeSpread, leafCount, open, step,
+  } = useComicBookMotion();
+  const tiltRef = useRef(null);
+  const tiltBounds = useRef(null);
+  const tiltFrame = useRef(0);
+  const nextRef = useRef(null);
+  const coverRef = useRef(null);
+  const focusNext = useRef(false);
+  const focusCover = useRef(false);
+  const closed = phase === 'closed';
 
   useEffect(() => {
-    const track = trackRef.current;
-    const book = bookRef.current;
-    const leftBoard = leftBoardRef.current;
-    const hand = handRef.current;
-    if (!track || !book) return;
+    if (phase === 'open' && focusNext.current) {
+      nextRef.current?.focus({ preventScroll: true });
+      focusNext.current = false;
+    } else if (phase === 'closed' && focusCover.current) {
+      coverRef.current?.focus({ preventScroll: true });
+      focusCover.current = false;
+    }
+  }, [phase]);
 
-    const applyProgress = (p) => {
-      // 1) Top-down isometric closed book -> flat open reading view
-      const openT = clamp01((p - LEAF_RANGES[0][0]) / (LEAF_RANGES[0][1] - LEAF_RANGES[0][0]));
-      const easedOpen = openT < 0.5 ? 4 * openT * openT * openT : 1 - Math.pow(-2 * openT + 2, 3) / 2;
+  useEffect(() => () => cancelAnimationFrame(tiltFrame.current), []);
 
-      const shiftX = -25 * (1 - easedOpen);
-      const tiltX = 38 * (1 - easedOpen); // 38deg top-down angle -> 0deg flat reading view
-      const tiltZ = -24 * (1 - easedOpen); // -24deg isometric rotation -> 0deg aligned
-      const bookScale = 0.88 + 0.12 * easedOpen;
-
-      book.style.transform = `translateX(${shiftX}%) rotateX(${tiltX}deg) rotateZ(${tiltZ}deg) scale(${bookScale})`;
-
-      // Hide left back board while book is closed so only the closed cover shows;
-      // fade out 3D closed-book thickness edges once flat open.
-      if (leftBoard) {
-        leftBoard.style.opacity = String(clamp01((easedOpen - 0.45) / 0.25));
-      }
-      const edgeOpacity = String(clamp01(1 - easedOpen * 1.4));
-      edgesRef.current.forEach((el) => {
-        if (el) el.style.opacity = edgeOpacity;
-      });
-
-      // 2) Flip each of the 6 leaves and track active turning leaf for the JoJo hand
-      let currentSpread = -1;
-      let activeTurnT = null;
-
-      LEAF_RANGES.forEach(([start, end], i) => {
-        const leaf = leafRefs.current[i];
-        if (!leaf) return;
-
-        const t = clamp01((p - start) / (end - start));
-        const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        const deg = -180 * eased;
-
-        const isFlipped = deg <= -90;
-        const zIndex = isFlipped ? 20 + (i + 1) : 20 + (LEAF_RANGES.length - i);
-        // Apply translateZ BEFORE rotateY so positive Z always stays toward the viewer!
-        const tz = isFlipped ? (i + 1) * 1.2 : (LEAF_RANGES.length - i) * 1.2;
-
-        leaf.style.transform = `translateZ(${tz}px) rotateY(${deg}deg)`;
-        leaf.style.zIndex = String(zIndex);
-
-        if (t > 0 && t < 1) {
-          activeTurnT = eased;
-        }
-        if (t > 0.5) {
-          currentSpread = i;
-        }
-      });
-
-      // 3) Animate JoJo pinching hand sweeping in, grabbing page edge, and turning across spine
-      if (hand) {
-        if (activeTurnT === null) {
-          hand.style.opacity = '0';
-          hand.style.transform = 'translate3d(180px, 40px, 90px) rotate(14deg) scale(0.92)';
-        } else {
-          // Fade in quickly at start, fade out at end of turn
-          const fadeIn = clamp01(activeTurnT / 0.14);
-          const fadeOut = clamp01((1 - activeTurnT) / 0.14);
-          const opacity = Math.min(fadeIn, fadeOut);
-
-          // Arc from right page edge (+340px) across spine to left page edge (-320px)
-          const moveT = clamp01((activeTurnT - 0.1) / 0.8);
-          const handX = 340 - 660 * moveT;
-          const handY = -36 * Math.sin(moveT * Math.PI) + 18;
-          const handRot = 10 - 28 * moveT;
-          const pinchScale = 0.96 + 0.06 * Math.sin(moveT * Math.PI);
-
-          hand.style.opacity = String(opacity);
-          hand.style.transform = `translate3d(${handX}px, ${handY}px, 120px) rotate(${handRot}deg) scale(${pinchScale})`;
-        }
-      }
-
-      setActiveSpread((prev) => (prev === currentSpread ? prev : currentSpread));
-    };
-
-    applyProgress(0);
-
-    const st = ScrollTrigger.create({
-      trigger: track,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.45,
-      onUpdate: (self) => {
-        applyProgress(self.progress);
-      },
+  const tilt = (event) => {
+    if (reducedMotion.matches || event.pointerType !== 'mouse') return;
+    tiltBounds.current ??= event.currentTarget.getBoundingClientRect();
+    const { left, top, width, height } = tiltBounds.current;
+    const x = (event.clientX - left) / width - 0.5;
+    const y = (event.clientY - top) / height - 0.5;
+    cancelAnimationFrame(tiltFrame.current);
+    tiltFrame.current = requestAnimationFrame(() => {
+      tiltRef.current.style.transform = `rotateX(${-y * 6}deg) rotateY(${x * 8}deg)`;
     });
-    stRef.current = st;
+  };
 
-    return () => {
-      st.kill();
-      stRef.current = null;
-    };
-  }, []);
+  const resetTilt = () => {
+    tiltBounds.current = null;
+    cancelAnimationFrame(tiltFrame.current);
+    tiltRef.current.style.transform = '';
+  };
 
-  const jumpToChapter = (index) => {
-    const st = stRef.current;
-    if (!st) return;
-    const targetScroll = st.start + (st.end - st.start) * CHAPTER_TARGETS[index];
-    window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+  const openArchive = () => {
+    resetTilt();
+    open();
+  };
+
+  const changeSpread = (direction) => {
+    if (step(direction)) focusCover.current = true;
+  };
+
+  const onKeyDown = (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (closed && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      focusNext.current = true;
+      openArchive();
+    } else if (phase === 'open' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      changeSpread(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   };
 
   return (
-    <main className="comic-projects-root" id="projects">
-      {/* Intro Hero Banner */}
-      <section className="comic-projects-intro">
-        <div className="comic-intro-grid">
-          <div className="comic-intro-kicker">
-            <span className="comic-kicker-pill">02 // PROJECTS · 07 BUILDS · 16 PAGES</span>
-            <button
-              type="button"
-              className="comic-back-link"
-              onClick={onBackToPortfolio}
-            >
-              ← BACK TO PORTFOLIO
-            </button>
-          </div>
-          <h1 className="comic-intro-headline">
-            THE <span>PROJECT</span> CHRONICLES
-          </h1>
-          <p className="comic-intro-lead">
-            Scroll down to unfold the top-down comic book. Watch the JoJo manga hand pinch and flip
-            through 7 project spreads — plain-English breakdowns on the left, live repos &amp; specs on the right.
-          </p>
-          <div className="comic-scroll-cue">
-            <span>SCROLL DOWN TO OPEN COVER</span>
-            <span className="comic-scroll-arrow">↓</span>
-          </div>
-        </div>
-      </section>
+    <section className="comic-book-scroll-track" ref={stageRef} aria-label="Project Archive">
+      <div className="comic-book-sticky">
+        <div className="comic-stage-bg-lines" aria-hidden="true" />
 
-      {/* Desktop 3D Scroll-Driven Comic Book */}
-      <section className="comic-book-scroll-track" ref={trackRef}>
-        <div className="comic-book-sticky">
-          <div className="comic-stage-bg-lines" aria-hidden="true" />
+        <div
+          ref={coverRef}
+          className={`comic-perspective-wrap ${closed ? 'is-closed' : 'is-open'}`}
+          onClick={closed ? openArchive : undefined}
+          onKeyDown={onKeyDown}
+          onPointerMove={closed ? tilt : undefined}
+          onPointerLeave={resetTilt}
+          role={closed ? 'button' : undefined}
+          tabIndex={closed ? 0 : undefined}
+          aria-label={closed ? 'Open Project Archive' : undefined}
+        >
+          {closed && (
+            <div className="comic-thought-bubble" aria-hidden="true">click to see projects</div>
+          )}
 
-          <div className="comic-perspective-wrap">
+          <div className="comic-book-rig" ref={tiltRef}>
             <div className="comic-book" ref={bookRef}>
-              {/* 3D Book Thickness Edges (visible in top-down closed & isometric state) */}
-              <div
-                className="comic-book-spine-3d"
-                ref={(el) => { edgesRef.current[0] = el; }}
-                aria-hidden="true"
-              />
-              <div
-                className="comic-book-pages-edge-3d"
-                ref={(el) => { edgesRef.current[1] = el; }}
-                aria-hidden="true"
-              />
-              <div
-                className="comic-book-bottom-3d"
-                ref={(el) => { edgesRef.current[2] = el; }}
-                aria-hidden="true"
-              />
+              <BookStack side="left" stackRef={(node) => { stackRefs.current[0] = node; }} />
+              <BookStack side="right" stackRef={(node) => { stackRefs.current[1] = node; }} />
+              <div className="comic-bound-spine" aria-hidden="true" />
 
-              {/* Stationary Left Back Board */}
-              <div className="comic-board-left" ref={leftBoardRef} aria-hidden="true">
-                <div className="comic-board-inside">RACHIT // VOL. 01</div>
-              </div>
-
-              {/* Stationary Right Back Board (Finale Spread Right Page) */}
-              <div className="comic-board-right">
+              <div className="comic-board-right" inert={activeSpread !== leafCount - 1}>
                 <FinaleRightPage onBackToPortfolio={onBackToPortfolio} />
               </div>
 
-              {/* 8 Turning Leaves (Cover + 6 Project Transitions + Transition to Finale) */}
-              {LEAF_RANGES.map((_, i) => (
+              {Array.from({ length: leafCount }, (_, i) => (
                 <div
-                  key={i < COMIC_PROJECTS.length ? COMIC_PROJECTS[i].id : 'finale-leaf'}
+                  key={COMIC_PROJECTS[i]?.id ?? 'finale-leaf'}
                   className={`comic-leaf ${i === 0 ? 'comic-leaf--cover' : ''}`}
-                  ref={(el) => {
-                    leafRefs.current[i] = el;
-                  }}
+                  ref={(node) => { leafRefs.current[i] = node; }}
                 >
-                  <div className="comic-leaf-face comic-leaf-face--front">
+                  <div className="comic-leaf-rim" aria-hidden="true"><i /><i /><i /></div>
+                  <div className="comic-leaf-face comic-leaf-face--front" inert={activeSpread !== i - 1}>
                     {i === 0 ? (
                       <CoverFront />
                     ) : (
                       <RightRepoPage project={COMIC_PROJECTS[i - 1]} layoutIndex={i - 1} />
                     )}
                   </div>
-                  <div className="comic-leaf-face comic-leaf-face--back">
+                  <div className="comic-leaf-face comic-leaf-face--back" inert={activeSpread !== i}>
                     {i < COMIC_PROJECTS.length ? (
-                      <LeftProjectPage project={COMIC_PROJECTS[i]} layoutIndex={i} />
+                      <LeftProjectPage project={COMIC_PROJECTS[i]} layoutIndex={i} lazyImage={false}
+                        loadImage={phase !== 'closed' && Math.abs(i - Math.max(0, activeSpread)) <= 1} />
                     ) : (
                       <FinaleLeftPage />
                     )}
                   </div>
                 </div>
               ))}
-
-              {/* Center Spine Shadow */}
-              <div className="comic-spine-gutter" aria-hidden="true" />
             </div>
-
-            {/* JoJo Manga Pinching Hand Overlay */}
-            <JoJoPinchingHand handRef={handRef} />
           </div>
+          <JoJoPinchingHand handRef={handRef} />
 
-          {/* Bottom Chapter Quick-Jump Bar */}
-          <nav className="comic-chapter-bar" aria-label="Comic chapters">
-            <span className="comic-chapter-status">
-              {activeSpread < 0
-                ? 'COVER // CLOSED'
-                : activeSpread < COMIC_PROJECTS.length
-                  ? `${COMIC_PROJECTS[activeSpread].chapter} — ${COMIC_PROJECTS[activeSpread].title}`
-                  : 'FINALE — LET HIM COOK 🧑‍🍳'}
-            </span>
-            <div className="comic-chapter-pills">
-              {COMIC_PROJECTS.map((proj, idx) => (
-                <button
-                  key={proj.id}
-                  type="button"
-                  className={`comic-chapter-btn ${activeSpread === idx ? 'is-active' : ''}`}
-                  onClick={() => jumpToChapter(idx)}
-                >
-                  0{idx + 1}
-                </button>
-              ))}
+          {phase === 'open' && (
+            <>
               <button
                 type="button"
-                className={`comic-chapter-btn comic-chapter-btn--finale ${
-                  activeSpread === COMIC_PROJECTS.length ? 'is-active' : ''
-                }`}
-                onClick={() => jumpToChapter(COMIC_PROJECTS.length)}
+                className="comic-flip-btn comic-flip-btn--prev comic-flip-edge comic-flip-edge--left"
+                onClick={() => changeSpread(-1)}
+                aria-label={activeSpread === 0 ? 'Close Project Archive from the first spread' : 'Flip back to previous spread'}
               >
-                FIN
+                <span className="comic-flip-btn-arrow">◀</span>
+                <span>PREV</span>
               </button>
-            </div>
-          </nav>
+              <button
+                ref={nextRef}
+                type="button"
+                className="comic-flip-btn comic-flip-btn--next comic-flip-edge comic-flip-edge--right"
+                onClick={() => changeSpread(1)}
+                aria-label={activeSpread === leafCount - 1 ? 'Close Project Archive from the last spread' : 'Flip forward to next spread'}
+              >
+                <span>NEXT</span>
+                <span className="comic-flip-btn-arrow">▶</span>
+              </button>
+              <span className="comic-spread-count" aria-live="polite">Spread {activeSpread + 1} of {leafCount}</span>
+            </>
+          )}
         </div>
-      </section>
+        <ProjectSectionSign />
+      </div>
+    </section>
+  );
+}
 
-      {/* Mobile / Tablet Fallback Stack (< 900px) */}
+function MobileProjects({ onBackToPortfolio }) {
+  return (
       <section className="comic-mobile-stack" aria-label="Project comic spreads">
+        <ProjectSectionSign />
         {COMIC_PROJECTS.map((proj, idx) => (
           <article key={proj.id} className="comic-mobile-spread">
             <div className="comic-mobile-card">
@@ -705,6 +638,5 @@ export default function ProjectsComicBook({ onBackToPortfolio }) {
           </div>
         </article>
       </section>
-    </main>
   );
 }

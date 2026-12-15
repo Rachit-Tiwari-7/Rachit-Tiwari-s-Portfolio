@@ -356,7 +356,7 @@
   position: absolute;
   z-index: 25;
   pointer-events: none;
-  animation: pigeonSwoopFetch 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pigeonSwoopFetch 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes pigeonSwoopFetch {
@@ -421,7 +421,7 @@
 
 .pigeon-carried-scroll {
   opacity: 0;
-  animation: showCarriedScroll 0.08s linear 0.48s forwards;
+  animation: showCarriedScroll 0.12s linear 0.95s forwards;
 }
 
 @keyframes showCarriedScroll {

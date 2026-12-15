@@ -1,5 +1,6 @@
 import { visibleFrames, pixelRatio } from '../utils/performance';
 import {toon, outline, rimLights} from '../utils/anime';
+import { playSfx } from '../utils/sfx';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -182,6 +183,12 @@ export default function TechStackBlower({ sectionRef }) {
   const [tableOpacity, setTableOpacity] = useState(0);
   const [hoveredItem, setHoveredItem] = useState(null);
   const [activeItem, setActiveItem] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const selectedCategoryRef = useRef(null);
+
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory;
+  }, [selectedCategory]);
 
   useEffect(() => {
     const container = canvasWrapRef.current;
@@ -375,7 +382,7 @@ export default function TechStackBlower({ sectionRef }) {
       scrub: 0.75,
       onUpdate: (self) => {
         progressRef.current = self.progress;
-        const tblOp = clamp((self.progress - 0.28) / 0.28, 0, 1);
+        const tblOp = clamp((self.progress - 0.08) / 0.25, 0, 1);
         setTableOpacity(tblOp);
       },
     });
@@ -432,7 +439,7 @@ export default function TechStackBlower({ sectionRef }) {
     window.addEventListener('resize', onResize);
 
     let lastTime = performance.now();
-    const launchProgress = () => 0.23 + 0.77 * progressRef.current;
+    const launchProgress = () => progressRef.current;
     let smoothP = launchProgress();
     const emitterPos = new THREE.Vector3(0, -4.6, 0);
 
@@ -441,13 +448,13 @@ export default function TechStackBlower({ sectionRef }) {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
 
-      smoothP += (launchProgress() - smoothP) * (1 - Math.exp(-7.5 * dt));
+      smoothP += (launchProgress() - smoothP) * (1 - Math.exp(-6.5 * dt));
       normMouse.sx += (normMouse.x - normMouse.sx) * (1 - Math.exp(-7 * dt));
       normMouse.sy += (normMouse.y - normMouse.sy) * (1 - Math.exp(-7 * dt));
 
       // Animate bottom-center blower air stream
       const posAttr = streamGeo.attributes.position;
-      const streamActive = smoothP > 0.02 && smoothP < 0.92 ? 1.0 : 0.28;
+      const streamActive = smoothP > 0.02 && smoothP < 0.94 ? 1.0 : 0.22;
       streamMat.opacity = streamActive * 0.48;
       for (let i = 0; i < streamCount; i++) {
         const sd = streamData[i];
@@ -465,48 +472,61 @@ export default function TechStackBlower({ sectionRef }) {
 
       tileGroups.forEach((group) => {
         const ud = group.userData;
-        const stagger = (ud.idx / TECH_STACK_ITEMS.length) * 0.34;
+        const row = Math.floor(ud.idx / 9);
+        const col = ud.idx % 9;
+        // Row-by-row diagonal wave so tiles emerge gradually without mid-air clutter
+        const stagger = row * 0.11 + (col / 9) * 0.09;
+        const localP = clamp((smoothP - stagger) / 0.42, 0, 1);
 
-        // Extended, fluid scroll choreography: launch (0 -> 0.54) & settle (0.38 -> 0.97)
-        const tLaunch = easeOutCubic(clamp((smoothP - stagger * 0.55) / 0.36, 0, 1));
-        const tSettle = easeInOutQuart(clamp((smoothP - (0.38 + stagger * 0.62)) / 0.38, 0, 1));
-
-        if (tLaunch <= 0.001) {
+        if (localP <= 0.001) {
           group.position.copy(emitterPos);
           group.scale.setScalar(0.001);
           return;
         }
 
-        // Continuous C1 blend from emitter -> swirling apex -> exact chalk table slot
-        const midX = lerp(ud.apexPos.x, ud.targetPos.x, tSettle);
-        const midY = lerp(ud.apexPos.y, ud.targetPos.y, tSettle);
-        const midZ = lerp(ud.apexPos.z, ud.targetPos.z, tSettle);
-        const swirl = Math.sin(ud.idx * 1.7) * 0.35;
+        // Smooth quadratic Bezier arc from bottom emitter -> personal crest -> exact grid slot
+        const u = easeInOutQuart(localP);
+        const inv = 1 - u;
+        const ctrlX = ud.targetPos.x * 0.65 + (col - 4) * 0.22;
+        const ctrlY = Math.max(ud.targetPos.y + 0.95, 0.45);
+        const ctrlZ = 1.6 + (row % 2) * 0.4;
 
         group.position.set(
-          lerp(emitterPos.x, midX, tLaunch) + Math.sin(tLaunch * Math.PI) * (1 - tSettle) * swirl,
-          lerp(emitterPos.y, midY, tLaunch) + Math.sin(tLaunch * Math.PI) * (1 - tSettle) * 0.45,
-          lerp(emitterPos.z, midZ, tLaunch) + Math.sin(tSettle * Math.PI) * 0.75
+          inv * inv * emitterPos.x + 2 * inv * u * ctrlX + u * u * ud.targetPos.x,
+          inv * inv * emitterPos.y + 2 * inv * u * ctrlY + u * u * ud.targetPos.y,
+          inv * inv * emitterPos.z + 2 * inv * u * ctrlZ + u * u * ud.targetPos.z
         );
-        group.scale.setScalar(ud.targetScale * lerp(0.001, 0.9 + 0.1 * tSettle, tLaunch));
 
-        // Hover elevation
+        // Gradual scale-in with subtle mid-arc breath, settling cleanly to targetScale
+        const appearScale = easeOutCubic(clamp(localP / 0.34, 0, 1));
+        const arcBreath = 1 + Math.sin(u * Math.PI) * 0.14;
+        group.scale.setScalar(ud.targetScale * appearScale * arcBreath);
+
+        // Hover elevation & category spotlight
+        const catFilter = selectedCategoryRef.current;
+        const isCatMatch = !catFilter || ud.item.category === catFilter;
         const isHov = hoveredId === ud.item.id && smoothP > 0.6;
         ud.hoverVal += ((isHov ? 1 : 0) - ud.hoverVal) * (1 - Math.exp(-12 * dt));
-        group.position.z += ud.hoverVal * 0.55;
-        group.scale.multiplyScalar(1 + ud.hoverVal * 0.14);
+        group.position.z += ud.hoverVal * 0.55 + (catFilter && isCatMatch ? 0.35 : 0);
+        group.scale.multiplyScalar((1 + ud.hoverVal * 0.14) * (catFilter ? (isCatMatch ? 1.07 : 0.82) : 1));
+        const frontMesh = group.children[1];
+        if (frontMesh?.material) {
+          frontMesh.material.transparent = true;
+          frontMesh.material.opacity = catFilter && !isCatMatch ? 0.28 : 1;
+        }
 
-        // ALL tiles face the camera and subtly tilt toward cursor position (never flipped upward/white!)
-        const subtleFloat = Math.sin(timeSec * 1.5 + ud.idx * 0.35) * 0.015 * tSettle;
+        // Gentle post-landing float + fluid banked tilt during flight
+        const subtleFloat = Math.sin(timeSec * 1.5 + ud.idx * 0.35) * 0.015 * u;
         group.position.y += subtleFloat;
 
         const targetRotY = normMouse.sx * 0.24 - group.position.x * 0.018;
         const targetRotX = -normMouse.sy * 0.22 + group.position.y * 0.018;
-        const launchSpin = (1 - tSettle) * Math.sin(tLaunch * Math.PI) * 0.35;
+        const bankY = Math.sin(u * Math.PI) * (col - 4) * 0.08;
+        const bankZ = Math.sin(u * Math.PI) * (col - 4) * -0.05;
 
-        group.rotation.x = clamp(targetRotX, -0.38, 0.38);
-        group.rotation.y = clamp(targetRotY + launchSpin, -0.45, 0.45);
-        group.rotation.z = (1 - tSettle) * ((ud.idx % 2 === 0 ? 1 : -1) * 0.12 * (1 - tLaunch));
+        group.rotation.x = clamp(targetRotX + Math.sin(u * Math.PI) * 0.18, -0.45, 0.45);
+        group.rotation.y = clamp(targetRotY + bankY, -0.5, 0.5);
+        group.rotation.z = bankZ;
       });
 
       renderer.render(scene, camera);
@@ -569,15 +589,23 @@ export default function TechStackBlower({ sectionRef }) {
               opacity: tableOpacity,
             }}
           >
-            {grouped.map((row) => (
-              <div key={row.id} className="tech-table-row">
-                <div
-                  className="tech-row-label"
+            {grouped.map((row) => {
+              const isRowActive = selectedCategory === row.id;
+              return (
+              <div key={row.id} className={`tech-table-row ${selectedCategory && !isRowActive ? 'is-dimmed' : ''}`}>
+                <button
+                  type="button"
+                  className={`tech-row-label tech-row-label--btn ${isRowActive ? 'is-selected' : ''}`}
                   style={{ '--col-accent': row.accent }}
+                  onClick={() => {
+                    playSfx('click');
+                    setSelectedCategory((prev) => (prev === row.id ? null : row.id));
+                  }}
+                  title={isRowActive ? 'Show all categories' : `Spotlight ${row.label}`}
                 >
                   <span className="tech-col-dot" />
                   <span>{row.label}</span>
-                </div>
+                </button>
                 <div className="tech-row-slots">
                   {row.items.map((item) => (
                     <div
@@ -593,7 +621,8 @@ export default function TechStackBlower({ sectionRef }) {
                   ))}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Lightweight Three.js 3D Rounded-Square Tiles + Scroll-Driven Blower */}
@@ -619,6 +648,13 @@ export default function TechStackBlower({ sectionRef }) {
                   (c) => c.id === (activeItem || hoveredItem).category
                 )?.label}
               </span>
+              <a
+                href="#projects"
+                className="tech-detail-link"
+                onClick={() => playSfx('click')}
+              >
+                PROJECTS →
+              </a>
             </div>
           )}
         </div>

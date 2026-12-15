@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import LetterScrollCanvas from './LetterScrollCanvas';
+import { playSfx } from '../utils/sfx';
 
-const RECIPIENT_EMAIL = 'hello@rachittiwari.dev';
+const RECIPIENT_EMAIL = 'rachittiwari2007up@gmail.com';
 
 /**
  * Comic-inked Carrier Pigeon SVG with animated flapping wings
@@ -158,11 +159,14 @@ function CarrierPigeon({ phase }) {
  * - On Send: rolls the letter into a 3D scroll swoop, a comic Carrier Pigeon fetches it
  *   and flies off-screen, then displays a crisp "MESSAGE SENT!" confirmation.
  */
-export default function LetterContactPage({ onBackToPortfolio }) {
+export default function LetterContactPage({ onBackToPortfolio, prefillMessage }) {
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
-  const [subject, setSubject] = useState('A Proposal of Collaboration');
+  const [subject, setSubject] = useState(
+    prefillMessage ? 'Let’s Work Together! 🚀' : 'A Proposal of Collaboration'
+  );
   const [message, setMessage] = useState(
+    prefillMessage ||
     'I recently explored your portfolio and would love to discuss building something extraordinary together.'
   );
   const [copied, setCopied] = useState(false);
@@ -193,6 +197,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
     timersRef.current.forEach(clearTimeout);
     if (tlRef.current) tlRef.current.kill();
     setSendPhase('unrolling');
+    playSfx('paper');
 
     threeStateRef.current = {
       unroll: 0,
@@ -213,7 +218,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
       rotX: 0.38,
       rotY: -0.22,
       scale: 1,
-      duration: 0.55,
+      duration: 1.05,
       ease: 'power3.out',
     })
       .to(
@@ -224,17 +229,17 @@ export default function LetterContactPage({ onBackToPortfolio }) {
           rotX: 0,
           rotY: 0,
           rotZ: 0,
-          duration: 0.68,
+          duration: 1.35,
           ease: 'power2.inOut',
         },
-        '-=0.14'
+        '-=0.18'
       )
       .add(() => {
         setSendPhase('compose');
       })
       .to(threeStateRef.current, {
         opacity: 0,
-        duration: 0.22,
+        duration: 0.3,
         ease: 'power1.out',
       });
 
@@ -271,6 +276,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
 
     // 1) Letter rolls back up in a 3D WebGL swoop
     setSendPhase('rolling');
+    playSfx('paper');
     threeStateRef.current = {
       unroll: 1,
       opacity: 1,
@@ -292,7 +298,7 @@ export default function LetterContactPage({ onBackToPortfolio }) {
       rotY: -0.28,
       rotZ: 0.08,
       scale: 0.72,
-      duration: 0.62,
+      duration: 1.15,
       ease: 'power2.inOut',
     });
     tlRef.current = tl;
@@ -300,22 +306,24 @@ export default function LetterContactPage({ onBackToPortfolio }) {
     // 2) Pigeon swoops in, snatches the 3D scroll, and flies off screen
     const t1 = setTimeout(() => {
       setSendPhase('fetching');
+      playSfx('pigeon');
       gsap.to(threeStateRef.current, {
         opacity: 0,
         posX: 0.4,
         posY: 0.6,
         scale: 0.4,
-        delay: 0.45,
-        duration: 0.22,
+        delay: 0.92,
+        duration: 0.25,
         ease: 'power1.in',
       });
-    }, 640);
+    }, 1180);
 
     // 3) Show "MESSAGE SENT!" and launch mailto
     const t2 = setTimeout(() => {
       setSendPhase('sent');
+      playSfx('chime');
       triggerMailClient();
-    }, 1980);
+    }, 3560);
 
     timersRef.current = [t1, t2];
   };

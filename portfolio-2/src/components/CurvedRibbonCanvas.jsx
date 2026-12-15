@@ -1,7 +1,15 @@
-import { visibleFrames, pixelRatio, saveData } from '../utils/performance';
+import { fitPixelRatio, onDemandFrames, reducedMotion, saveData } from '../utils/performance';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { createCardTextures, PORTFOLIO_CARDS, previewUrl } from '../utils/cardTextures';
+import { createCardTextures } from '../utils/cardTextures';
+import { PORTFOLIO_CARDS, previewUrl } from '../utils/cardPhotos';
+
+const SHADOW_LIFT = {
+  'twilight-courtyard': 0.07,
+  'rooftop-terrace': 0.17,
+  'good-boy': 0.10,
+  'nextgen-victory': 0.10,
+};
 
 const VERTEX_SHADER = `
   uniform float uCurve;
@@ -36,6 +44,7 @@ const FRAGMENT_SHADER = `
   uniform float uOpacity;
   uniform float uHover;
   uniform float uVelocity;
+  uniform float uShadowLift;
   varying vec2 vUv;
 
   float roundedBoxSDF(vec2 centerPos, vec2 size, float radius) {
@@ -50,7 +59,8 @@ const FRAGMENT_SHADER = `
     if (alpha < 0.01) discard;
 
     if (!gl_FrontFacing) {
-      gl_FragColor = vec4(0.11, 0.115, 0.125, alpha * uOpacity);
+      gl_FragColor = vec4(0.011, 0.012, 0.015, alpha * uOpacity);
+      #include <colorspace_fragment>
       return;
     }
 
@@ -62,6 +72,14 @@ const FRAGMENT_SHADER = `
       sampleColor.b = texture2D(uTexture, vUv - vec2(shift, 0.0)).b;
     }
     gl_FragColor = vec4(sampleColor.rgb * (1.0 + uHover * 0.06), sampleColor.a * alpha * uOpacity);
+    #include <colorspace_fragment>
+
+    // Lift the photo's shadows in display space without lightening the ink frame.
+    vec2 edge = min(vUv, 1.0 - vUv);
+    if (uShadowLift > 0.0 && edge.x > 0.022 && edge.y > 0.04) {
+      vec3 remaining = max(vec3(0.0), 1.0 - gl_FragColor.rgb);
+      gl_FragColor.rgb += 4.0 * uShadowLift * gl_FragColor.rgb * remaining * remaining;
+    }
   }
 `;
 
@@ -90,7 +108,12 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
+function approach(current, target, blend) {
+  const next = lerp(current, target, blend);
+  return Math.abs(target - next) < 0.001 ? target : next;
+}
+
+export default function CurvedRibbonCanvas({ progressRef, requestFrameRef, onSelectCard }) {
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -111,22 +134,31 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    let gridQuality = false;
+    function sizeBuffer() {
+      const { clientWidth: width, clientHeight: height } = container;
+      const budget = gridQuality ? 2_000_000 : 1_200_000;
+      renderer.setDrawingBufferSize(width, height, fitPixelRatio(width, height, budget));
+    }
+    sizeBuffer();
     container.appendChild(renderer.domElement);
 
-    const textures = createCardTextures();
+    const cardTextures = createCardTextures((index, texture) => {
+      meshes[index].material.uniforms.uTexture.value = texture;
+      requestFrameRef.current?.();
+    });
     const cardW = 3.2;
     const cardH = 1.75;
     const cylinderRadius = 6.2;
-    const geometry = new THREE.PlaneGeometry(cardW, cardH, 36, 16);
+    const geometry = new THREE.PlaneGeometry(cardW, cardH, 26, 8);
 
-    const meshes = textures.map((texture, index) => {
+    const meshes = cardTextures.textures.map((texture, index) => {
       const material = new THREE.ShaderMaterial({
         vertexShader: VERTEX_SHADER,
         fragmentShader: FRAGMENT_SHADER,
         transparent: true,
         side: THREE.DoubleSide,
+        forceSinglePass: true,
         uniforms: {
           uTexture: { value: texture },
           uCurve: { value: 1.0 },
@@ -134,11 +166,12 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
           uHover: { value: 0.0 },
           uVelocity: { value: 0.0 },
           uOpacity: { value: 1.0 },
+          uShadowLift: { value: SHADOW_LIFT[PORTFOLIO_CARDS[index].id] ?? 0 },
         },
       });
 
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.renderOrder = textures.length - index;
+      mesh.renderOrder = cardTextures.textures.length - index;
       mesh.userData = { index, card: PORTFOLIO_CARDS[index] };
       scene.add(mesh);
       return mesh;
@@ -181,58 +214,39 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
     const pointer = new THREE.Vector2(-99, -99);
     const normMouse = { x: 0, y: 0, sx: 0, sy: 0 };
     let hoveredIndex = -1;
-    let prefetchTimer;
-    const requested = new Set();
-    function queueFullSize(index) {
-      clearTimeout(prefetchTimer);
-      if (saveData || index < 0 || requested.has(index)) return;
-      prefetchTimer = setTimeout(() => {
-        requested.add(index);
-        const image = new Image();
-        image.fetchPriority = 'low';
-        image.src = PORTFOLIO_CARDS[index].imageUrl;
-      }, 450);
-    }
+    let pendingPointer = null;
     let smoothP = progressRef.current;
+    const hits = [];
 
-    const handlePointerMove = (e) => {
+    function findCard(event) {
       const rect = container.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      normMouse.x = pointer.x;
-      normMouse.y = pointer.y;
-
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(meshes);
-      if (hits.length > 0 && hits[0].object.material.uniforms.uOpacity.value > 0.25) {
-        const hitMesh = hits[0].object;
-        if (hoveredIndex !== hitMesh.userData.index) queueFullSize(hitMesh.userData.index);
-        hoveredIndex = hitMesh.userData.index;
-        container.style.cursor = 'pointer';
-      } else if (hoveredIndex !== -1) {
-        queueFullSize(-1);
-        hoveredIndex = -1;
-        container.style.cursor = 'default';
-      }
+      hits.length = 0;
+      raycaster.intersectObjects(meshes, false, hits);
+      const hit = hits.find(({ object }) => object.visible && object.material.uniforms.uOpacity.value > 0.25);
+      return { rect, mesh: hit?.object };
+    }
+
+    const handlePointerMove = (event) => {
+      pendingPointer = event;
+      frames.request();
     };
 
     const handlePointerLeave = () => {
-      queueFullSize(-1);
+      pendingPointer = null;
       hoveredIndex = -1;
       container.style.cursor = 'default';
       normMouse.x = 0;
       normMouse.y = 0;
+      frames.request();
     };
 
     const handleClick = (e) => {
       if (!onSelectCard) return;
-      const rect = container.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(meshes);
-      if (hits.length > 0 && hits[0].object.material.uniforms.uOpacity.value > 0.25) {
-        const hitMesh = hits[0].object;
+      const { rect, mesh: hitMesh } = findCard(e);
+      if (hitMesh) {
         const idx = hitMesh.userData.index;
         // Project card's 4 corners to viewport coordinates for smooth FLIP expansion
         const hw = cardW * 0.5;
@@ -276,26 +290,40 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
       if (!container) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(pixelRatio());
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      sizeBuffer();
+      frames.request();
     };
     window.addEventListener('resize', handleResize);
 
     let smoothVel = 0;
-    let lastTime = performance.now();
-    const animate = (now) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
-      lastTime = now;
+    const animate = (_now, dt) => {
+      if (pendingPointer) {
+        const { mesh } = findCard(pendingPointer);
+        hoveredIndex = mesh?.userData.index ?? -1;
+        container.style.cursor = mesh ? 'pointer' : 'default';
+        normMouse.x = pointer.x;
+        normMouse.y = pointer.y;
+        pendingPointer = null;
+      }
 
-      // Frame-rate-independent exponential damping for liquid-smooth scroll & parallax
+      const staticMotion = reducedMotion.matches;
+      const targetP = progressRef.current;
       const prevP = smoothP;
-      const damp = 1 - Math.exp(-9.5 * dt);
-      smoothP = lerp(smoothP, progressRef.current, damp);
-      const instantVel = clamp(((smoothP - prevP) / dt) * 0.9, -1.6, 1.6);
-      smoothVel = lerp(smoothVel, instantVel, 1 - Math.exp(-10 * dt));
-      const mouseDamp = 1 - Math.exp(-6.5 * dt);
-      normMouse.sx = lerp(normMouse.sx, normMouse.x, mouseDamp);
-      normMouse.sy = lerp(normMouse.sy, normMouse.y, mouseDamp);
+      smoothP = approach(smoothP, targetP, staticMotion ? 1 : 1 - Math.exp(-9.5 * dt));
+      const instantVel = staticMotion ? 0 : clamp(((smoothP - prevP) / dt) * 0.9, -1.6, 1.6);
+      smoothVel = approach(smoothVel, instantVel, staticMotion ? 1 : 1 - Math.exp(-10 * dt));
+      const mouseDamp = staticMotion ? 1 : 1 - Math.exp(-6.5 * dt);
+      const targetX = staticMotion ? 0 : normMouse.x;
+      const targetY = staticMotion ? 0 : normMouse.y;
+      normMouse.sx = approach(normMouse.sx, targetX, mouseDamp);
+      normMouse.sy = approach(normMouse.sy, targetY, mouseDamp);
+      let needsFrame = smoothP !== targetP || smoothVel !== 0 || normMouse.sx !== targetX || normMouse.sy !== targetY;
+      const settled = targetP >= 0.915 && smoothP === targetP && smoothVel === 0;
+      if (settled !== gridQuality) {
+        gridQuality = settled;
+        sizeBuffer();
+      }
+      if (settled && !saveData && renderer.domElement.width >= 960) cardTextures.loadDetails();
 
       const p = smoothP;
 
@@ -359,7 +387,9 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
         // Hover scale & Z lift
         const isHovered = hoveredIndex === i;
         const targetHover = isHovered ? 1.0 : 0.0;
-        const curHover = lerp(mesh.material.uniforms.uHover.value, targetHover, 0.14);
+        const hoverDamp = staticMotion ? 1 : 1 - Math.exp(-9 * dt);
+        const curHover = approach(mesh.material.uniforms.uHover.value, targetHover, hoverDamp);
+        needsFrame ||= (curHover !== targetHover);
         mesh.material.uniforms.uHover.value = curHover;
         mesh.scale.multiplyScalar(1 + curHover * 0.045);
         mesh.position.z += curHover * 0.08;
@@ -367,31 +397,36 @@ export default function CurvedRibbonCanvas({ progressRef, onSelectCard }) {
         // Smooth fade at spline ends, full opacity once peeling into 4x3 grid
         const ribbonVis = smoothstep(-0.01, 0.08, u) * smoothstep(1.02, 0.9, u);
         mesh.material.uniforms.uOpacity.value = lerp(ribbonVis, 1.0, tCard);
+        mesh.visible = mesh.material.uniforms.uOpacity.value > 0.001;
         mesh.material.uniforms.uCurve.value = 1.0 - tCard;
         mesh.material.uniforms.uVelocity.value = smoothVel * (1.0 - tCard * 0.65);
       });
 
       renderer.render(scene, camera);
+      return needsFrame;
     };
 
-    const stopFrames = visibleFrames(container, animate);
+    const frames = onDemandFrames(container, animate);
+    requestFrameRef.current = frames.request;
+    reducedMotion.addEventListener('change', frames.request);
 
     return () => {
-      clearTimeout(prefetchTimer);
-      stopFrames();
+      reducedMotion.removeEventListener('change', frames.request);
+      requestFrameRef.current = null;
+      frames.dispose();
       container.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('pointerleave', handlePointerLeave);
       container.removeEventListener('click', handleClick);
       geometry.dispose();
-      textures.forEach((t) => t.dispose());
+      cardTextures.dispose();
       meshes.forEach((m) => m.material.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [progressRef, onSelectCard]);
+  }, [progressRef, requestFrameRef, onSelectCard]);
 
   return <div ref={containerRef} className="ribbon-canvas-wrap" />;
 }

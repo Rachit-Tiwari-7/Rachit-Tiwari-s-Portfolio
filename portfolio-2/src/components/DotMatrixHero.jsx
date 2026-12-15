@@ -19,16 +19,7 @@ function drawPortraitFrame(ctx, img, w, h) {
   ctx.drawImage(img, drawX, drawY, drawW, drawH);
 }
 
-/**
- * Draws the IRL portrait uncropped onto an offscreen canvas,
- * then renders a crisp ink-on-paper halftone dot-matrix portrait.
- */
-function renderDotMatrixPortrait(canvas, img) {
-  if (!canvas || !img) return;
-  canvas.width = CANVAS_W;
-  canvas.height = CANVAS_H;
-  const ctx = canvas.getContext('2d');
-
+function extractDotSamples(img) {
   const off = document.createElement('canvas');
   off.width = CANVAS_W;
   off.height = CANVAS_H;
@@ -37,10 +28,7 @@ function renderDotMatrixPortrait(canvas, img) {
   drawPortraitFrame(octx, img, CANVAS_W, CANVAS_H);
 
   const pixels = octx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
-
-  // Keep canvas transparent so warm paper & ink dot-grid shine through
-  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-
+  const dots = [];
   const cell = 7;
   for (let y = cell * 0.5; y < CANVAS_H; y += cell) {
     for (let x = cell * 0.5; x < CANVAS_W; x += cell) {
@@ -51,24 +39,63 @@ function renderDotMatrixPortrait(canvas, img) {
       const g = pixels[idx + 1];
       const b = pixels[idx + 2];
       const a = pixels[idx + 3];
-
       if (a < 24) continue;
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-      // Ink-on-paper halftone: darker tones get larger, richer ink dots; highlights stay airy
       const inkDensity = Math.min(1, Math.max(0.18, 1.05 - lum * 0.78));
       const radius = cell * 0.44 * (0.3 + 0.7 * inkDensity);
-
-      // Rich print ink blend: preserve warm skin/jacket hues while anchoring darks in deep charcoal ink
       const cr = Math.max(20, Math.round(r * 0.76 + 18));
       const cg = Math.max(22, Math.round(g * 0.72 + 16));
       const cb = Math.max(24, Math.round(b * 0.68 + 18));
-
-      ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${0.42 + inkDensity * 0.54})`;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
+      dots.push({
+        x,
+        y,
+        radius,
+        color: `rgba(${cr}, ${cg}, ${cb}, ${0.42 + inkDensity * 0.54})`,
+      });
     }
+  }
+  return dots;
+}
+
+function drawDotsFrame(canvas, dots, pointer) {
+  if (!canvas || !dots) return;
+  if (canvas.width !== CANVAS_W) canvas.width = CANVAS_W;
+  if (canvas.height !== CANVAS_H) canvas.height = CANVAS_H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+  const hasPointer = pointer && pointer.active;
+  const px = hasPointer ? pointer.x : -9999;
+  const py = hasPointer ? pointer.y : -9999;
+  const repulseR = 92;
+  const repulseR2 = repulseR * repulseR;
+
+  for (let i = 0; i < dots.length; i++) {
+    const d = dots[i];
+    let dx = d.x;
+    let dy = d.y;
+    let rad = d.radius;
+    let style = d.color;
+
+    if (hasPointer) {
+      const vx = d.x - px;
+      const vy = d.y - py;
+      const dist2 = vx * vx + vy * vy;
+      if (dist2 < repulseR2 && dist2 > 0.01) {
+        const dist = Math.sqrt(dist2);
+        const force = (1 - dist / repulseR);
+        const push = force * 18;
+        dx += (vx / dist) * push;
+        dy += (vy / dist) * push;
+        rad *= 1 + force * 0.35;
+        style = force > 0.45 ? 'rgba(56, 232, 225, 0.95)' : 'rgba(255, 209, 102, 0.9)';
+      }
+    }
+
+    ctx.fillStyle = style;
+    ctx.beginPath();
+    ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -81,7 +108,7 @@ function renderCutoutCanvas(canvas, img) {
   drawPortraitFrame(ctx, img, CANVAS_W, CANVAS_H);
 }
 
-export default function DotMatrixHero() {
+export default function DotMatrixHero({ onReady }) {
   const sectionRef = useRef(null);
   const dotCanvasRef = useRef(null);
   const irlCanvasRef = useRef(null);
@@ -93,13 +120,17 @@ export default function DotMatrixHero() {
   const [reveal, setReveal] = useState(1);
   const isDraggingRef = useRef(false);
   const manualLockRef = useRef(false);
+  const dotsRef = useRef(null);
+  const dotPointerRef = useRef({ active: false, x: 0, y: 0 });
+  const dotRafRef = useRef(0);
 
   // Load transparent WebP cutouts and render all 3 layers with identical canvas framing
   useEffect(() => {
     const irlImg = new Image();
     irlImg.fetchPriority = 'low';
     irlImg.onload = () => {
-      renderDotMatrixPortrait(dotCanvasRef.current, irlImg);
+      dotsRef.current = extractDotSamples(irlImg);
+      drawDotsFrame(dotCanvasRef.current, dotsRef.current, dotPointerRef.current);
       renderCutoutCanvas(irlCanvasRef.current, irlImg);
     };
 
@@ -107,11 +138,13 @@ export default function DotMatrixHero() {
     comicImg.fetchPriority = 'high';
     comicImg.onload = () => {
       renderCutoutCanvas(comicCanvasRef.current, comicImg);
+      onReady(true);
     };
+    comicImg.onerror = () => onReady(true);
     irlImg.src = portrait;
     comicImg.src = comic;
-    return () => { irlImg.onload = comicImg.onload = null; };
-  }, []);
+    return () => { irlImg.onload = comicImg.onload = comicImg.onerror = null; };
+  }, [onReady]);
 
   // Scroll-driven triple transition (Dot Matrix -> IRL -> Comic)
   useEffect(() => {
@@ -248,7 +281,19 @@ export default function DotMatrixHero() {
               <a href="#projects" className="paper-cta-primary">
                 See what I&apos;ve built <span aria-hidden="true">→</span>
               </a>
-              <a href="#stack" className="paper-cta-secondary">
+              <a
+                href="#stack"
+                className="paper-cta-secondary"
+                onClick={(e) => {
+                  const el = document.getElementById('stack');
+                  if (!el) return;
+                  e.preventDefault();
+                  window.scrollTo({
+                    top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
+                    behavior: 'smooth',
+                  });
+                }}
+              >
                 Tech stack <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -256,7 +301,30 @@ export default function DotMatrixHero() {
 
           {/* Right: Free-Form Transparent Triple-Reveal Portrait + Ruler Drag Bar */}
           <div className="dot-hero-stage">
-            <div className="dot-circle-frame">
+            <div
+              className="dot-circle-frame"
+              onPointerMove={(e) => {
+                if (!dotsRef.current) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                dotPointerRef.current = {
+                  active: true,
+                  x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+                  y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+                };
+                if (!dotRafRef.current) {
+                  dotRafRef.current = requestAnimationFrame(() => {
+                    dotRafRef.current = 0;
+                    drawDotsFrame(dotCanvasRef.current, dotsRef.current, dotPointerRef.current);
+                  });
+                }
+              }}
+              onPointerLeave={() => {
+                dotPointerRef.current.active = false;
+                if (dotsRef.current) {
+                  drawDotsFrame(dotCanvasRef.current, dotsRef.current, dotPointerRef.current);
+                }
+              }}
+            >
               <div className="dot-portrait-ink-wrap">
                 {/* Layer 1: Transparent Dot Matrix Canvas (clipped to complement of IRL wipe) */}
                 <canvas

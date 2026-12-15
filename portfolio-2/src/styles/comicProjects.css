@@ -4,6 +4,7 @@
 
 .comic-projects-root {
   position: relative;
+  scroll-margin-top: 82px;
   width: 100%;
   min-height: 100vh;
   background-color: var(--paper-cream);
@@ -130,25 +131,24 @@
 }
 
 /* =========================================================
-   3D Scroll-Driven Comic Book Stage (Top-Down -> Flat Open)
+   3D Click-Driven Comic Book Stage (Top-Down -> Flat Open)
    ========================================================= */
 .comic-book-scroll-track {
   position: relative;
-  height: 720vh;
+  height: auto;
   width: 100%;
 }
 
 .comic-book-sticky {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: relative;
+  min-height: 82vh;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 76px 24px 64px;
+  padding: clamp(86px, 11svh, 104px) 24px 56px;
 }
 
 .comic-stage-bg-lines {
@@ -168,146 +168,295 @@
 .comic-perspective-wrap {
   position: relative;
   width: min(1080px, 92vw);
-  height: min(590px, 68vh);
-  perspective: 2200px;
+  height: min(590px, 65svh);
+  perspective: 1550px;
   perspective-origin: 50% 48%;
   z-index: 2;
 }
 
+.comic-section-sign {
+  position: relative;
+  align-self: center;
+  width: max-content;
+  margin: 12px 0 0;
+  padding: 0.19em 0.33em 0.24em;
+  border: 3px solid var(--ink);
+  background: var(--mustard);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--cyan), 9px 9px 0 var(--ink);
+  font: 900 clamp(2rem, 6vw, 4.75rem)/0.95 'Syne', var(--display);
+  letter-spacing: -0.06em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 var(--cream);
+  transform: rotate(-3deg);
+}
+
+.comic-section-sign::before,
+.comic-section-sign::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  width: 0.16em;
+  height: 0.45em;
+  border: 2px solid var(--ink);
+  background: var(--coral);
+}
+
+.comic-section-sign::before {
+  right: calc(100% + 0.13em);
+  transform: skewX(24deg) rotate(-12deg);
+}
+
+.comic-section-sign::after {
+  left: calc(100% + 0.13em);
+  transform: skewX(-24deg) rotate(12deg);
+}
+
+.comic-perspective-wrap.is-open + .comic-section-sign {
+  margin-top: 54px;
+}
+
+.comic-book-rig,
 .comic-book {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
-/* 3D Book Thickness Edges (visible when closed & tilted top-down) */
-.comic-book-spine-3d {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 28px;
-  height: 100%;
-  background: linear-gradient(90deg, #161311, #2e2926, #161311);
-  border: 3px solid #161311;
-  transform-origin: left center;
-  transform: rotateY(-90deg) translateX(-28px);
+.comic-book-rig {
+  transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
   pointer-events: none;
 }
 
-.comic-book-pages-edge-3d {
-  position: absolute;
-  top: 4px;
-  right: 0;
-  width: 26px;
-  height: calc(100% - 8px);
-  background: repeating-linear-gradient(
-    90deg,
-    #fdf9ef 0 2px,
-    #d6cbb3 2px 4px
-  );
-  border: 2.5px solid #161311;
-  transform-origin: right center;
-  transform: rotateY(90deg);
-  pointer-events: none;
+.comic-book-rig :is(a, button) {
+  pointer-events: auto;
 }
 
-.comic-book-bottom-3d {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 50%;
-  height: 26px;
-  background: repeating-linear-gradient(
-    0deg,
-    #fdf9ef 0 2px,
-    #d6cbb3 2px 4px
-  );
-  border: 3px solid #161311;
-  transform-origin: bottom center;
-  transform: rotateX(-90deg);
-  pointer-events: none;
+.comic-perspective-wrap:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 8px;
 }
 
-/* Stationary Boards */
-.comic-board-left,
-.comic-board-right {
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  background: var(--paper-card);
-  border: 4px solid var(--ink-dark);
-  box-shadow: 12px 12px 0 var(--ink-dark);
-}
-
-.comic-board-left {
-  left: 0;
-  background: #161311;
-  display: flex;
-  align-items: flex-end;
-  padding: 18px;
-  z-index: 5;
-}
-
-.comic-board-inside {
-  color: rgba(253, 249, 239, 0.35);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-}
-
-.comic-board-right {
-  right: 0;
-  z-index: 10;
-}
-
-/* Turning Leaves */
+.comic-binding,
+.comic-board-right,
 .comic-leaf {
   position: absolute;
   top: 0;
-  left: 50%;
   width: 50%;
   height: 100%;
+}
+
+.comic-binding {
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.comic-binding--left {
+  left: 0;
+  transform-origin: right center;
+  transform: scaleX(var(--left-stack-width, 1));
+}
+
+.comic-binding--right,
+.comic-board-right,
+.comic-leaf {
+  left: 50%;
+}
+
+.comic-binding-board {
+  position: absolute;
+  inset: -7px -8px;
+  transform: translateZ(-2px);
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink), inset 0 -3px var(--cobalt);
+}
+
+.comic-paper-block {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: scaleZ(var(--paper-depth-scale, 1));
+}
+
+.comic-paper-edge {
+  position: absolute;
+  background: repeating-linear-gradient(var(--paper-line),
+    #676782 0 1px, #d6cbb3 1px 2px, #fff7e6 2px 4px);
+  border: 1px solid var(--ink);
+  backface-visibility: visible;
+}
+
+.comic-paper-edge--fore {
+  top: 1px;
+  bottom: 1px;
+  width: 24px;
+  --paper-line: 90deg;
+}
+
+.comic-binding--right .comic-paper-edge--fore {
+  left: 100%;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+}
+
+.comic-binding--left .comic-paper-edge--fore {
+  right: 100%;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+.comic-paper-edge--top,
+.comic-paper-edge--bottom {
+  left: 0;
+  right: 0;
+  height: 24px;
+  --paper-line: 0deg;
+}
+
+.comic-paper-edge--top {
+  bottom: 100%;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.comic-paper-edge--bottom {
+  top: 100%;
+  transform-origin: top;
+  transform: rotateX(90deg);
+}
+
+.comic-bound-spine {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  left: calc(50% - 10px);
+  width: 20px;
+  background: linear-gradient(90deg, var(--ink) 0 20%, var(--panel) 20% 38%,
+    var(--cobalt) 38% 48%, var(--panel) 48% 72%, var(--ink) 72%);
+  border-block: 2px solid var(--ink);
+  transform: translateZ(2px);
+  pointer-events: none;
+}
+
+.comic-board-right {
+  background: var(--paper-card);
+  border: 4px solid var(--ink);
+  transform: translateZ(3px);
+  overflow: hidden;
+}
+
+.comic-leaf {
   transform-origin: left center;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .comic-leaf-face {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   background: var(--paper-card);
-  border: 4px solid var(--ink-dark);
+  border: 3px solid var(--ink);
   overflow: hidden;
 }
 
+.comic-leaf-face::before,
+.comic-leaf-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.comic-leaf-face::before {
+  z-index: 2;
+  background: linear-gradient(to right, #12143532, transparent 6%);
+}
+
+.comic-leaf-face--back::before {
+  background: linear-gradient(to left, #12143532, transparent 6%);
+}
+
+.comic-leaf-face::after {
+  background: linear-gradient(90deg, #12143580, transparent 22% 70%, #fff7e670);
+  opacity: var(--paper-shade, 0);
+}
+
 .comic-leaf-face--front {
-  box-shadow: 10px 10px 0 var(--ink-dark);
+  transform: translateZ(0.55px);
 }
 
 .comic-leaf-face--back {
-  transform: rotateY(180deg);
-  box-shadow: -10px 10px 0 var(--ink-dark);
+  transform: rotateY(180deg) translateZ(0.55px);
 }
 
-.comic-spine-gutter {
+.comic-leaf--cover .comic-leaf-face--front {
+  transform: translateZ(4px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.comic-leaf-rim {
   position: absolute;
-  top: 0;
-  left: calc(50% - 5px);
-  width: 10px;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    rgba(22, 19, 17, 0.2) 0%,
-    rgba(22, 19, 17, 0.04) 50%,
-    rgba(22, 19, 17, 0.2) 100%
-  );
+  inset: 0 0 0 auto;
+  width: 1px;
+  transform-style: preserve-3d;
   pointer-events: none;
-  z-index: 90;
+}
+
+/* A narrow articulated edge catches the light as the free side of each sheet lifts. */
+.comic-leaf-rim i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 0;
+  width: 4px;
+  transform-origin: right;
+  background: var(--cream);
+  border-inline-end: 1px solid var(--ink);
+}
+
+.comic-leaf-rim i:nth-child(1) {
+  transform: rotateY(calc(84deg - var(--paper-bend, 0deg)));
+}
+
+.comic-leaf-rim i:nth-child(2) {
+  background: var(--mustard);
+  transform: translateZ(2px) rotateY(calc(76deg - var(--paper-bend, 0deg)));
+}
+
+.comic-leaf-rim i:nth-child(3) {
+  background: var(--panel);
+  transform: translateZ(4px) rotateY(calc(66deg - var(--paper-bend, 0deg)));
+}
+
+.comic-leaf:not(.comic-leaf--cover) .comic-leaf-rim i {
+  opacity: var(--paper-shade, 0);
+}
+
+.comic-spread-count {
+  position: absolute;
+  inset: auto auto -22px 50%;
+  translate: -50%;
+  padding: 3px 8px;
+  background: var(--ink);
+  border: 2px solid var(--cyan);
+  color: var(--cream);
+  font: 700 10px var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comic-book-rig,
+  .comic-perspective-wrap .comic-flip-btn {
+    transition: none;
+    animation: none;
+  }
+
+  .comic-perspective-wrap .comic-thought-bubble {
+    animation: none;
+  }
 }
 
 /* =========================================================
@@ -580,8 +729,11 @@
 
 .manga-panel--art {
   grid-area: art;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   padding: 0;
-  background: #161311;
+  background: #fff7e6;
 }
 
 .manga-panel--synopsis {
@@ -606,10 +758,6 @@
     'title title'
     'synopsis highlights';
 }
-.manga-layout--1 .manga-panel--art {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%);
-}
-
 /* Layout 2: Tall left vertical art column + 3 stacked right panels */
 .manga-layout--2 .manga-grid-left {
   grid-template-columns: 0.92fr 1.15fr;
@@ -632,10 +780,6 @@
     'art art'
     'highlights highlights';
 }
-.manga-layout--3 .manga-panel--art {
-  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-}
-
 /* Layout 4: Top-left synopsis + top-right title, wide middle art, bottom highlights */
 .manga-layout--4 .manga-grid-left {
   grid-template-columns: 1.15fr 0.95fr;
@@ -766,35 +910,75 @@
   margin-top: 3px;
 }
 
-.comic-panel-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: contrast(1.08) saturate(1.05);
+.comic-artwork {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
-.comic-panel-halftone {
+.comic-panel-img {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(22, 19, 17, 0.16) 1px, transparent 1px);
-  background-size: 6px 6px;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.comic-status-sticker {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: var(--panel-accent, var(--ink-crimson));
-  color: #fdf9ef;
-  border: 2.5px solid var(--ink-dark);
-  box-shadow: 3px 3px 0 var(--ink-dark);
-  padding: 2px 9px;
+.comic-art-caption {
+  display: grid;
+  gap: 2px;
+  flex: none;
+  padding: 6px 9px;
+  border-top: 2px solid var(--ink-dark);
+  background: #fffdf7;
+  color: var(--ink-dark);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.comic-art-status {
+  font-family: var(--mono);
   font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.comic-art-caption small,
+.comic-art-steps,
+.comic-art-legend {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.comic-art-steps,
+.comic-art-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.comic-art-steps {
+  list-style: decimal inside;
+}
+
+.comic-art-legend {
+  list-style: none;
+}
+
+.comic-art-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.comic-mask-swatch {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
 }
 
 .comic-box-label {
@@ -1381,6 +1565,10 @@
     margin: 0 auto;
   }
 
+  .comic-mobile-stack .comic-section-sign {
+    margin: 12px 0 8px;
+  }
+
   .comic-mobile-spread {
     display: flex;
     flex-direction: column;
@@ -1391,5 +1579,9 @@
     background: var(--paper-card);
     border: 3.5px solid var(--ink-dark);
     box-shadow: 7px 7px 0 var(--ink-dark);
+  }
+
+  .comic-mobile-card .manga-panel--art {
+    min-height: clamp(180px, 56vw, 280px);
   }
 }

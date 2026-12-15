@@ -1,85 +1,6 @@
 import { quality } from './performance';
 import * as THREE from 'three';
-
-/**
- * 12 comic-bordered photo cards for the 3D curling spline -> 4x3 grid showcase.
- * Each card loads its aspect-matched, WebP-compressed photograph from /cards/
- * and composites it into a high-res comic panel frame with bold ink borders.
- */
-export const PORTFOLIO_CARDS = [
-  {
-    id: 'gsoc-innovators',
-    title: 'Summer of Code — GSoC Innovators',
-    tag: 'Hackathon / 01',
-    imageUrl: '/cards/card-01.webp',
-  },
-  {
-    id: 'genai-hackathon',
-    title: 'GenAI Hackathon — Trophy & Certs',
-    tag: 'Award / 02',
-    imageUrl: '/cards/card-02.webp',
-  },
-  {
-    id: 'csi-team-rocket',
-    title: 'CSI Chapter — Team Rocket',
-    tag: 'Achievement / 03',
-    imageUrl: '/cards/card-03.webp',
-  },
-  {
-    id: 'hilltop-ride',
-    title: 'Hilltop Ride — Monsoon Overcast',
-    tag: 'Portrait / 04',
-    imageUrl: '/cards/card-04.webp',
-  },
-  {
-    id: 'baraat-energy',
-    title: 'Baraat Energy — Full Send',
-    tag: 'Celebration / 05',
-    imageUrl: '/cards/card-05.webp',
-  },
-  {
-    id: 'wedding-lights',
-    title: 'Wedding Night — Lights & Crew',
-    tag: 'Memories / 06',
-    imageUrl: '/cards/card-06.webp',
-  },
-  {
-    id: 'twilight-courtyard',
-    title: 'Twilight Courtyard — Winter Shawl',
-    tag: 'Evening / 07',
-    imageUrl: '/cards/card-07.webp',
-  },
-  {
-    id: 'rooftop-terrace',
-    title: 'Rooftop Terrace — Squad Lift',
-    tag: 'Friends / 08',
-    imageUrl: '/cards/card-08.webp',
-  },
-  {
-    id: 'haldi-family',
-    title: 'Haldi Ceremony — Family Frame',
-    tag: 'Tradition / 09',
-    imageUrl: '/cards/card-09.webp',
-  },
-  {
-    id: 'home-laughs',
-    title: 'Home Laughs — Stitch & Smiles',
-    tag: 'Family / 10',
-    imageUrl: '/cards/card-10.webp',
-  },
-  {
-    id: 'good-boy',
-    title: 'Quiet Company — Good Boy',
-    tag: 'Moments / 11',
-    imageUrl: '/cards/card-11.webp',
-  },
-  {
-    id: 'day-one-archive',
-    title: 'Day One — Party Hat & Sweater',
-    tag: 'Archive / 12',
-    imageUrl: '/cards/card-12.webp',
-  },
-];
+import { PORTFOLIO_CARDS, previewUrl } from './cardPhotos';
 
 const TAPE_COLORS = [
   'rgba(217, 236, 122, 0.82)', // lime washi
@@ -152,48 +73,100 @@ function drawComicPhotoCard(ctx, w, h, pad, artW, artH, index, img) {
   ctx.restore();
 }
 
-const previews = import.meta.glob('../assets/preview/*.webp', {
-  eager: true, query: '?url', import: 'default',
-});
+const CARD_WIDTH = 2048;
+const CARD_HEIGHT = 1116;
+const FRAME_PADDING = 38;
 
-export function previewUrl(card) {
-  return previews['../assets/preview/' + card.imageUrl.split('/').pop()];
+function makeCardTexture(index, width, image = null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = Math.round(width * CARD_HEIGHT / CARD_WIDTH);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(canvas.width / CARD_WIDTH, canvas.height / CARD_HEIGHT);
+  drawCard(ctx, index, image);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 4;
+  return texture;
 }
 
-export function createCardTextures() {
-  return PORTFOLIO_CARDS.map((card, index) => {
-    const canvas = document.createElement('canvas');
-    const w = 2048, h = 1116;
-    canvas.width = quality.texture;
-    canvas.height = Math.round(quality.texture * h / w);
-    const ctx = canvas.getContext('2d');
-    ctx.scale(canvas.width / w, canvas.height / h);
-    const pad = 38;
-    const artW = w - pad * 2;
-    const artH = h - pad * 2;
+function drawCard(ctx, index, image) {
+  drawComicPhotoCard(ctx, CARD_WIDTH, CARD_HEIGHT, FRAME_PADDING,
+    CARD_WIDTH - FRAME_PADDING * 2, CARD_HEIGHT - FRAME_PADDING * 2, index, image);
+}
 
-    drawComicPhotoCard(ctx, w, h, pad, artW, artH, index, null);
+export function createCardTextures(onTextureReady) {
+  const pending = new Set();
+  let nextDetail = 0;
+  let activeDetails = 0;
+  let detailStarted = false;
 
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.anisotropy = 4;
-    texture.needsUpdate = true;
+  function loadPhoto(url, priority, complete) {
+    const image = new Image();
+    pending.add(image);
+    image.decoding = 'async';
+    image.fetchPriority = priority;
+    const finish = (photo) => {
+      pending.delete(image);
+      image.onload = image.onerror = null;
+      complete(photo);
+    };
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
+    image.src = url;
+  }
 
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => {
-      drawComicPhotoCard(ctx, w, h, pad, artW, artH, index, img);
+  const textures = PORTFOLIO_CARDS.map((card, index) => {
+    const texture = makeCardTexture(index, quality.texture);
+    const paintPreview = (photo) => {
+      if (!photo || textures[index] !== texture) return;
+      drawCard(texture.image.getContext('2d'), index, photo);
       texture.needsUpdate = true;
+      onTextureReady(index, texture);
     };
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = card.imageUrl;
-    };
-    img.src = previewUrl(card);
-    texture.addEventListener('dispose', () => { img.onload = img.onerror = null; });
-
+    loadPhoto(previewUrl(card), 'auto', (photo) => {
+      if (photo) paintPreview(photo);
+      else if (textures[index] === texture) loadPhoto(card.imageUrl, 'low', paintPreview);
+    });
     return texture;
   });
+
+  function loadMoreDetails() {
+    while (activeDetails < 3 && nextDetail < textures.length) {
+      const index = nextDetail++;
+      activeDetails++;
+      const url = PORTFOLIO_CARDS[index].imageUrl.replace('/cards/', '/cards/detail/');
+      loadPhoto(url, 'low', (photo) => {
+        if (photo) {
+          const oldTexture = textures[index];
+          const detail = makeCardTexture(index, photo.naturalWidth, photo);
+          textures[index] = detail;
+          onTextureReady(index, detail);
+          oldTexture.dispose();
+        }
+        activeDetails--;
+        loadMoreDetails();
+      });
+    }
+  }
+
+  return {
+    textures,
+    loadDetails() {
+      if (detailStarted) return;
+      detailStarted = true;
+      loadMoreDetails();
+    },
+    dispose() {
+      pending.forEach((image) => {
+        image.onload = image.onerror = null;
+        image.removeAttribute('src');
+      });
+      pending.clear();
+      textures.forEach((texture) => texture.dispose());
+    },
+  };
 }
