@@ -44,7 +44,7 @@ export default function Footer({ onOpenLetter }) {
           <div className="footer-flank-left">
             <h2 className="footer-left-name">
               RACHIT
-              <br />
+              <br />{' '}
               TIWARI
             </h2>
           </div>

@@ -326,6 +326,17 @@
     padding:18px 20px 22px;
   }
 }
+@media (max-width: 670px), (max-width: 860px) and (pointer: coarse) {
+  .footer-hire-stage { padding: 24px 0; gap: 20px; }
+  .footer-hire-stage .footer-top { order: -1; justify-content: center; gap: 10px; padding-inline: 14px; text-align: center; }
+  .footer-hire-stage .footer-cta-row { justify-content: center; gap: 8px; padding-top: 0; }
+  .footer-hire-stage .footer-pill { display: inline-grid; place-items: center; min-height: 44px; padding-inline: 12px; }
+  .footer-hire-bg { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 480px; background-position: center; }
+  .footer-hire-scrim, .footer-flank-spacer { display: none; }
+  .footer-center-flanks { margin: 0; padding: 0 14px; }
+  .footer-left-name { font-size: clamp(23px, 7vw, 41px); }
+  .footer-left-name br { display: none; }
+}
 .paper-clothesline-cord {background:var(--coral)}
 @media(prefers-reduced-motion:reduce){
   :is(.top-nav,.dot-hero-section,.about-comic-section,.comic-projects-root,.paper-footer) * {transition-duration:0s!important}
@@ -602,6 +613,9 @@
   cursor:pointer;
 }
 .bot-pilot-dock-btn:hover {background:var(--cyan)}
+@media (any-pointer: coarse) {
+  .bot-pilot-dock-btn { min-height: 44px; padding-inline: 14px; }
+}
 
 /* Night Line Scroll Progress Rail */
 .nightline-rail {
@@ -939,6 +953,6 @@ button.footer-pls-hire-callout:hover {
     height:540px;
   }
   .academic-stats-canvas.is-expanded {
-    height:420px;
+    height:clamp(236px,82vw,420px);
   }
 }
