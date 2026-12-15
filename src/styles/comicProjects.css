@@ -729,8 +729,11 @@
 
 .manga-panel--art {
   grid-area: art;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   padding: 0;
-  background: #161311;
+  background: #fff7e6;
 }
 
 .manga-panel--synopsis {
@@ -755,10 +758,6 @@
     'title title'
     'synopsis highlights';
 }
-.manga-layout--1 .manga-panel--art {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%);
-}
-
 /* Layout 2: Tall left vertical art column + 3 stacked right panels */
 .manga-layout--2 .manga-grid-left {
   grid-template-columns: 0.92fr 1.15fr;
@@ -781,10 +780,6 @@
     'art art'
     'highlights highlights';
 }
-.manga-layout--3 .manga-panel--art {
-  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-}
-
 /* Layout 4: Top-left synopsis + top-right title, wide middle art, bottom highlights */
 .manga-layout--4 .manga-grid-left {
   grid-template-columns: 1.15fr 0.95fr;
@@ -915,35 +910,91 @@
   margin-top: 3px;
 }
 
-.comic-panel-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: contrast(1.08) saturate(1.05);
+.comic-artwork {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
-.comic-panel-halftone {
+.comic-panel-img {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(22, 19, 17, 0.16) 1px, transparent 1px);
-  background-size: 6px 6px;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.comic-status-sticker {
+.comic-art-overlay {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: var(--panel-accent, var(--ink-crimson));
-  color: #fdf9ef;
-  border: 2.5px solid var(--ink-dark);
-  box-shadow: 3px 3px 0 var(--ink-dark);
-  padding: 2px 9px;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  width: max-content;
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font: 800 clamp(10px, 1.05vw, 14px)/1.2 var(--mono, monospace);
+  text-align: center;
+}
+
+.comic-art-caption {
+  display: grid;
+  gap: 2px;
+  flex: none;
+  padding: 6px 9px;
+  border-top: 2px solid var(--ink-dark);
+  background: #fffdf7;
+  color: var(--ink-dark);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.comic-art-status {
+  font-family: var(--mono);
   font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.comic-art-caption small,
+.comic-art-steps,
+.comic-art-legend {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.comic-art-steps,
+.comic-art-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.comic-art-steps {
+  list-style: decimal inside;
+}
+
+.comic-art-legend {
+  list-style: none;
+}
+
+.comic-art-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.comic-mask-swatch {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
 }
 
 .comic-box-label {
@@ -1547,11 +1598,6 @@
   }
 
   .comic-mobile-card .manga-panel--art {
-    min-height: clamp(100px, 37vw, 240px);
-  }
-
-  .comic-mobile-card .comic-panel-img {
-    position: absolute;
-    inset: 0;
+    min-height: clamp(180px, 56vw, 280px);
   }
 }

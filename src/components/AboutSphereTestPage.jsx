@@ -292,8 +292,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
   const renderBlank = (id, widthCh = 15) => {
     const phrase = SPHERE_PHRASES.find((p) => p.id === id);
     const isFilled = Boolean(filledMap[id]);
+    const Blank = isFilled ? 'a' : 'span';
     return (
-      <span
+      <Blank
         ref={(el) => {
           blankRefs.current[id] = el;
         }}
@@ -303,43 +304,12 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
           '--blank-accent': phrase?.accent || '#2E5BFF',
           cursor: isFilled ? 'pointer' : undefined,
         }}
-        role={isFilled ? 'button' : undefined}
-        tabIndex={isFilled ? 0 : undefined}
+        href={isFilled ? '#stack' : undefined}
         title={isFilled ? 'Jump to Tech Stack ↓' : undefined}
-        onClick={
-          isFilled
-            ? () => {
-                playSfx('click');
-                const el = document.getElementById('stack');
-                if (el) {
-                  window.scrollTo({
-                    top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
-                    behavior: 'smooth',
-                  });
-                }
-              }
-            : undefined
-        }
-        onKeyDown={
-          isFilled
-            ? (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  playSfx('click');
-                  const el = document.getElementById('stack');
-                  if (el) {
-                    window.scrollTo({
-                      top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
-                      behavior: 'smooth',
-                    });
-                  }
-                }
-              }
-            : undefined
-        }
+        onClick={isFilled ? () => playSfx('click') : undefined}
       >
         {isFilled ? phrase.text : '\u00A0'}
-      </span>
+      </Blank>
     );
   };
 

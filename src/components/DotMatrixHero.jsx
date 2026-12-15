@@ -284,15 +284,6 @@ export default function DotMatrixHero({ onReady }) {
               <a
                 href="#stack"
                 className="paper-cta-secondary"
-                onClick={(e) => {
-                  const el = document.getElementById('stack');
-                  if (!el) return;
-                  e.preventDefault();
-                  window.scrollTo({
-                    top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
-                    behavior: 'smooth',
-                  });
-                }}
               >
                 Tech stack <span aria-hidden="true">↗</span>
               </a>

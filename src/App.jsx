@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -9,13 +10,20 @@ import { isSfxMuted, playSfx, setSfxMuted, subscribeSfx } from './utils/sfx';
 import AboutSphereTestPage from './components/AboutSphereTestPage';
 import Footer from './components/Footer';
 
-const CurlingShowcase = React.lazy(() => import('./components/CurlingShowcase'));
-
-const TechStackBlower = React.lazy(() => import('./components/TechStackBlower'));
-const ProjectsComicBook = React.lazy(() => import('./components/ProjectsComicBook'));
-const LetterContactPage = React.lazy(() => import('./components/LetterContactModal'));
-const TrophyShelfPage = React.lazy(() => import('./components/TrophyShelfPage'));
+const loadDestination = {
+  work: () => import('./components/CurlingShowcase'),
+  stack: () => import('./components/TechStackBlower'),
+  projects: () => import('./components/ProjectsComicBook'),
+  contact: () => import('./components/LetterContactModal'),
+  trophies: () => import('./components/TrophyShelfPage'),
+};
+const CurlingShowcase = React.lazy(loadDestination.work);
+const TechStackBlower = React.lazy(loadDestination.stack);
+const ProjectsComicBook = React.lazy(loadDestination.projects);
+const LetterContactPage = React.lazy(loadDestination.contact);
+const TrophyShelfPage = React.lazy(loadDestination.trophies);
 const mobileProjects = matchMedia('(max-width: 900px)');
+const destinations = new Set(['top', 'about', 'about-test', 'work', 'stack', 'projects', 'trophies', 'contact']);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -48,12 +56,6 @@ function ProjectsSection({ onBackToPortfolio }) {
   const nearby = useNearby(sectionRef, 600);
   const [mobile, setMobile] = useState(mobileProjects.matches);
 
-  React.useLayoutEffect(() => {
-    if (window.location.hash === '#projects') {
-      sectionRef.current.scrollIntoView({ behavior: 'instant' });
-    }
-  }, []);
-
   useEffect(() => {
     const update = () => setMobile(mobileProjects.matches);
     mobileProjects.addEventListener('change', update);
@@ -72,17 +74,18 @@ function ProjectsSection({ onBackToPortfolio }) {
   );
 }
 
-function getViewFromHash() {
-  if (window.location.hash === '#contact') return 'contact';
-  if (window.location.hash === '#about-test') return 'about-test';
-  return 'home';
+function viewFor(destination) {
+  return destination === 'contact' || destination === 'about-test' ? destination : 'home';
 }
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = React.useRef(null);
   const scroller = React.useRef(null);
-  const [view, setView] = useState(getViewFromHash);
+  const veil = React.useRef(null);
+  const transition = React.useRef(null);
+  const lastHash = React.useRef(window.location.hash);
+  const [view, setView] = useState(() => viewFor(window.location.hash.slice(1)));
   const [heroReady, setHeroReady] = useState(false);
   const [sfxMuted, setSfxMutedState] = useState(isSfxMuted);
   const [contactPrefill, setContactPrefill] = useState(null);
@@ -90,22 +93,10 @@ export default function App() {
   useEffect(() => subscribeSfx(setSfxMutedState), []);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = getViewFromHash();
-      setMenuOpen(false);
-      setView(next);
-      if (next !== 'home') scroller.current?.scrollTo(0, { immediate: true });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  useEffect(() => {
     const lenis = new Lenis({
       lerp: 0.115,
       smoothWheel: !reducedMotion.matches,
       syncTouch: false,
-      anchors: true,
     });
     scroller.current = lenis;
     const updateMotion = () => {
@@ -135,33 +126,110 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [view]);
 
-  const navigateHomeSection = (sectionId) => {
-    const scroll = () => {
-      scroller.current?.resize();
-      let target = sectionId === 'top' ? 0 : '#' + sectionId;
-      if (sectionId === 'stack') {
-        const el = document.getElementById('stack');
-        if (el) target = el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight);
-      }
-      scroller.current?.scrollTo(target, {
-        immediate: reducedMotion.matches,
+  const jumpTo = useCallback((destination) => {
+    const section = document.getElementById(destination);
+    const resetToTop = destination === 'top' || viewFor(destination) !== 'home';
+    if (!section && !resetToTop) return;
+
+    const start = resetToTop ? 0 : window.scrollY + section.getBoundingClientRect().top;
+    const offset = destination === 'stack' ? Math.max(0, section.offsetHeight - innerHeight) : 0;
+    if (scroller.current) {
+      scroller.current.resize();
+      scroller.current.scrollTo(start + offset, { immediate: true, force: true });
+    } else {
+      window.scrollTo({ top: start + offset, behavior: 'instant' });
+    }
+    ScrollTrigger.update();
+  }, []);
+
+  const navigate = useCallback((destination, { fromHistory = false, prefill = null } = {}) => {
+    transition.current?.kill();
+    transition.current = null;
+    setMenuOpen(false);
+
+    const showDestination = () => {
+      const hash = '#' + destination;
+      if (!fromHistory && window.location.hash !== hash) window.history.pushState(null, '', hash);
+      lastHash.current = window.location.hash;
+      flushSync(() => {
+        setView(viewFor(destination));
+        setContactPrefill(prefill);
       });
+      jumpTo(destination);
+      const arrival = document.getElementById(destination);
+      if (arrival) {
+        arrival.tabIndex = -1;
+        arrival.focus({ preventScroll: true });
+      }
     };
-    if (view === 'home') return scroll();
-    window.history.pushState(null, '', '#top');
-    setView('home');
-    requestAnimationFrame(() => requestAnimationFrame(scroll));
+
+    if (reducedMotion.matches) {
+      gsap.set(veil.current, { autoAlpha: 0, pointerEvents: 'none' });
+      showDestination();
+      return;
+    }
+
+    const ready = loadDestination[destination]?.().catch(() => {});
+    const animation = gsap.timeline()
+      .set(veil.current, { pointerEvents: 'auto' })
+      .to(veil.current, { autoAlpha: 1, duration: 0.2, ease: 'power2.inOut' })
+      .addPause('switch', async () => {
+        await ready;
+        if (transition.current !== animation) return;
+        showDestination();
+        // Let the destination paint beneath the opaque veil before revealing it.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (transition.current === animation) animation.resume();
+        }));
+      })
+      .to(veil.current, { autoAlpha: 0, duration: 0.36, ease: 'power2.out' }, '+=0.05')
+      .set(veil.current, { pointerEvents: 'none' });
+    transition.current = animation;
+  }, [jumpTo]);
+
+  useEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    const frame = requestAnimationFrame(() => {
+      const destination = window.location.hash.slice(1);
+      if (destinations.has(destination)) jumpTo(destination);
+    });
+
+    const onHistoryChange = () => {
+      const hash = window.location.hash;
+      if (hash === lastHash.current) return;
+      lastHash.current = hash;
+      const destination = hash.slice(1) || 'top';
+      if (destinations.has(destination)) navigate(destination, { fromHistory: true });
+    };
+    window.addEventListener('popstate', onHistoryChange);
+    window.addEventListener('hashchange', onHistoryChange);
+    return () => {
+      cancelAnimationFrame(frame);
+      transition.current?.kill();
+      transition.current = null;
+      window.history.scrollRestoration = previousRestoration;
+      window.removeEventListener('popstate', onHistoryChange);
+      window.removeEventListener('hashchange', onHistoryChange);
+    };
+  }, [jumpTo, navigate]);
+
+  const handleAnchor = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    const destination = anchor?.hash.slice(1);
+    if (!destinations.has(destination)) return;
+    event.preventDefault();
+    navigate(destination);
   };
 
   const openContactView = (prefill = null) => {
-    setContactPrefill(typeof prefill === 'string' ? prefill : null);
-    window.history.pushState(null, '', '#contact');
-    setView('contact');
-    scroller.current?.scrollTo(0, { immediate: true });
+    navigate('contact', { prefill: typeof prefill === 'string' ? prefill : null });
   };
 
   return (
-    <div className="app-root" id="top">
+    <div className="app-root" id="top" onClick={handleAnchor}>
+      <div ref={veil} className="navigation-veil" aria-hidden="true" />
       <Skyline home={view === "home"} ready={heroReady || view !== "home"} />
       <header className="top-nav" onKeyDown={event => {
         if (event.key === "Escape" && menuOpen) {
@@ -174,10 +242,6 @@ export default function App() {
         <a
           href="#top"
           className="brand-mark"
-          onClick={(e) => {
-            e.preventDefault();
-            navigateHomeSection('top');
-          }}
         >
           <span className="brand-dot-icon" aria-hidden="true">
             <span />
@@ -197,25 +261,25 @@ export default function App() {
           {menuOpen ? "CLOSE ×" : "MENU ☰"}
         </button>
         <nav id="destinations" className="nav-actions" data-open={menuOpen} onClick={() => setMenuOpen(false)}>
-          <button type="button" className="pill-btn pill-btn--ghost" onClick={() => navigateHomeSection('about')}>ABOUT</button>
+          <button type="button" className="pill-btn pill-btn--ghost" onClick={() => navigate('about')}>ABOUT</button>
           <button
             type="button"
             className="pill-btn pill-btn--ghost"
-            onClick={() => navigateHomeSection('stack')}
+            onClick={() => navigate('stack')}
           >
             STACK
           </button>
           <button
             type="button"
             className="pill-btn pill-btn--ghost"
-            onClick={() => navigateHomeSection('projects')}
+            onClick={() => navigate('projects')}
           >
             PROJECTS
           </button>
           <button
             type="button"
             className="pill-btn pill-btn--ghost"
-            onClick={() => navigateHomeSection('trophies')}
+            onClick={() => navigate('trophies')}
           >
             TROPHIES
           </button>
@@ -261,10 +325,10 @@ export default function App() {
       {view === 'contact' ? (
         <LetterContactPage
           prefillMessage={contactPrefill}
-          onBackToPortfolio={() => navigateHomeSection('top')}
+          onBackToPortfolio={() => navigate('top')}
         />
       ) : view === 'about-test' ? (
-        <AboutSphereTestPage onBackToPortfolio={() => navigateHomeSection('top')} />
+        <AboutSphereTestPage onBackToPortfolio={() => navigate('top')} />
       ) : (
         <>
           <DotMatrixHero onReady={setHeroReady} />
@@ -278,7 +342,7 @@ export default function App() {
           <StackSection />
 
           <ProjectsSection
-            onBackToPortfolio={() => navigateHomeSection('top')}
+            onBackToPortfolio={() => navigate('top')}
           />
 
           <TrophiesSection />

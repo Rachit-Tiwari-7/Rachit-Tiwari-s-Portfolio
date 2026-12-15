@@ -1,11 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { COMIC_PROJECTS } from '../utils/projectsComicData';
+import { COMIC_PROJECTS, COMIC_SPREAD_COUNT } from '../utils/projectsComicData';
 import { reducedMotion } from '../utils/performance';
 import { useComicBookMotion } from './useComicBookMotion';
-
-const previews = import.meta.glob('../assets/preview/*.webp', {
-  eager: true, query: '?url', import: 'default',
-});
 
 /**
  * JoJo-style inked manga hand that sweeps in, pinches the page edge,
@@ -136,14 +132,41 @@ function LeftProjectPage({ project, layoutIndex, loadImage = true, lazyImage = t
         </div>
 
         {/* Panel B: Visual Artwork Panel */}
-        <div className="manga-panel manga-panel--art">
-          {loadImage && <img src={previews[`../assets/preview/${project.image.split('/').pop()}`] ?? project.image} alt={project.title} className="comic-panel-img"
-            width="680" height="358" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" />}
-          <div className="comic-panel-halftone" aria-hidden="true" />
-          <span className="comic-status-sticker" style={{ '--panel-accent': project.accent }}>
-            {project.status}
-          </span>
-        </div>
+        <figure className="manga-panel manga-panel--art">
+          <div className="comic-artwork">
+            {loadImage && (
+              <img
+                src={`/project-covers/${project.id}.webp`}
+                alt={project.imageAlt}
+                className="comic-panel-img"
+                width="640"
+                height="960"
+                loading={lazyImage ? 'lazy' : 'eager'}
+                decoding="async"
+              />
+            )}
+            <span className="comic-art-overlay">{project.imageCaption}</span>
+          </div>
+          <figcaption className="comic-art-caption">
+            <span className="comic-art-status">{project.status}</span>
+            {project.imageDetails && <small>{project.imageDetails}</small>}
+            {project.imageSteps && (
+              <ol className="comic-art-steps" aria-label="Hackathon workflow">
+                {project.imageSteps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+            )}
+            {project.imageLegend && (
+              <ul className="comic-art-legend" aria-label="Segmentation mask legend">
+                {project.imageLegend.map(({ label, color }) => (
+                  <li key={label}>
+                    <span className="comic-mask-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </figcaption>
+        </figure>
 
         {/* Panel C: Narration / Synopsis Box */}
         <div className="manga-panel manga-panel--synopsis">
@@ -261,8 +284,8 @@ function CoverFront() {
     <div className="comic-cover-front">
       <div className="comic-cover-speedlines" aria-hidden="true" />
       <div className="comic-cover-top">
-        <span className="comic-cover-issue">02 // PROJECTS · 07 BUILDS</span>
-        <span className="comic-cover-price">16 PAGES</span>
+        <span className="comic-cover-issue">02 // PROJECTS · {String(COMIC_PROJECTS.length).padStart(2, '0')} BUILDS</span>
+        <span className="comic-cover-price">{COMIC_SPREAD_COUNT * 2} PAGES</span>
       </div>
 
       <div className="comic-cover-emblem">

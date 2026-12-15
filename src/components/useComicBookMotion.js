@@ -1,13 +1,18 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { reducedMotion } from '../utils/performance';
+import { COMIC_SPREAD_COUNT } from '../utils/projectsComicData';
 import { playSfx } from '../utils/sfx';
 
-const LEAF_WINDOWS = [
-  [0.02, 0.13], [0.16, 0.24], [0.27, 0.35], [0.38, 0.46],
-  [0.49, 0.57], [0.60, 0.68], [0.71, 0.79], [0.82, 0.90],
-];
-const SPREADS = [0.145, 0.255, 0.365, 0.475, 0.585, 0.695, 0.805, 0.925];
+const leafStep = 0.77 / (COMIC_SPREAD_COUNT - 1);
+const LEAF_WINDOWS = Array.from({ length: COMIC_SPREAD_COUNT }, (_, index) => {
+  if (index === 0) return [0.02, 0.13];
+  const start = 0.16 + (index - 1) * leafStep;
+  return [start, start + leafStep * 0.73];
+});
+const SPREADS = LEAF_WINDOWS.map(([, end], index) => (
+  LEAF_WINDOWS[index + 1] ? (end + LEAF_WINDOWS[index + 1][0]) / 2 : 0.925
+));
 const clamp = gsap.utils.clamp(0, 1);
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);

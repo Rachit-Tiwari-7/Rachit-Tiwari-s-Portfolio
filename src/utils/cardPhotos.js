@@ -89,4 +89,3 @@ const previews = import.meta.glob('../assets/preview/*.webp', {
 export function previewUrl(card) {
   return card.previewUrl ?? previews['../assets/preview/' + card.imageUrl.split('/').pop()];
 }
-

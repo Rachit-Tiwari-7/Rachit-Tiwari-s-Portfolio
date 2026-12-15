@@ -30,13 +30,12 @@ export default function Footer({ onOpenLetter }) {
             >
               GET IN TOUCH ✉
             </button>
-            <button
-              type="button"
+            <a
+              href="#top"
               className="footer-pill"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             >
               BACK TO TOP ↑
-            </button>
+            </a>
           </div>
         </div>
 

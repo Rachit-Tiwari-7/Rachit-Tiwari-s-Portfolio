@@ -110,13 +110,13 @@
 }
 :is(.about-kicker-pill,.comic-kicker-pill,.comic-year-stamp,.comic-cat-tag,.comic-chapter-btn,
 .trophy-hint-pill,.trophy-detail-year,.trophy-detail-badge,.about-topic-btn,.about-loop-btn,
-.sphere-prose-kicker,.tech-row-label,.parchment-postmark,.comic-status-sticker,.comic-ch-badge) {
+.sphere-prose-kicker,.tech-row-label,.parchment-postmark,.comic-ch-badge) {
   font-family:var(--mono);border-radius:2px
 }
 .about-lab-panel,.about-machine-stage,.tech-table-shell {background:var(--panel);border-color:var(--cyan)}
 .about-lab-topbar,.about-lab-controls {background:var(--ink);color:var(--cream)}
 .about-issue-tag,.about-topic-btn:hover,.about-washi--br,.comic-kicker-pill,.sphere-prose-kicker,
-.comic-status-sticker,.trophy-hint-pill {background:var(--mustard);color:var(--ink);border:2px solid var(--ink)}
+.trophy-hint-pill {background:var(--mustard);color:var(--ink);border:2px solid var(--ink)}
 .about-washi--tl,.about-meter-fill {background:var(--coral)}
 .about-topic-btn.is-active,.about-loop-btn.is-active {background:var(--cyan);color:var(--ink)}
 .about-headline-accent {background:linear-gradient(transparent 62%,var(--mustard) 62%)}
@@ -179,12 +179,6 @@
 .comic-chapter-bar {background:var(--ink)}
 .comic-chapter-btn.is-active,.comic-ch-badge {background:var(--mustard);color:var(--ink)}
 .manga-panel {border:var(--edge);border-radius:2px}
-.manga-panel--art {background:var(--cobalt)}
-.comic-panel-img {transition:filter .16s,scale .16s}
-@media(hover:hover){
-  .comic-panel-img {filter:grayscale(1) contrast(1.7);mix-blend-mode:luminosity}
-  .manga-panel:hover .comic-panel-img,.comic-leaf-face:focus-within .comic-panel-img {filter:none;mix-blend-mode:normal;scale:1.04}
-}
 .trophy-detail-card,.trophy-hover-pill,.parchment-letter-card {background:var(--cream);color:var(--ink)}
 .trophy-detail-year,.parchment-postmark {background:var(--ink);color:var(--mustard)}
 .trophy-spec-box {background:var(--mint)}
@@ -374,6 +368,15 @@
 
 /* The city is mounted once, underneath all hash views and pinned canvases. */
 .app-root {isolation:isolate}
+.navigation-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .app-root :is(.dot-hero-section,.motion-section,.about-comic-section,.sphere-test-root,
 .comic-projects-root,.trophy-page-root,.letter-page-root--direct,.tech-blower-section,
 .tech-blower-sticky,.paper-footer) {background:transparent}
