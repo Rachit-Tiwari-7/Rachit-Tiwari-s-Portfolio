@@ -390,44 +390,46 @@ export default function TechStackBlower({ sectionRef }) {
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-99, -99);
     const normMouse = { x: 0, y: 0, sx: 0, sy: 0 };
+    const stage = container.parentElement;
+    const compact = window.matchMedia('(max-width: 900px)');
     let hoveredId = null;
 
-    const onPointerMove = (e) => {
+    const updatePointer = (e) => {
       const rect = container.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    const findPointedTile = () => {
+      if (progressRef.current < 0.6) return null;
+      raycaster.setFromCamera(pointer, camera);
+      let obj = raycaster.intersectObjects(tileGroups, true)[0]?.object;
+      while (obj?.parent && !obj.userData?.item) obj = obj.parent;
+      return obj?.userData?.item ?? null;
+    };
+
+    const onPointerMove = (e) => {
+      updatePointer(e);
       normMouse.x = pointer.x;
       normMouse.y = pointer.y;
 
-      if (progressRef.current < 0.6) return;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(tileGroups, true);
-      if (hits.length > 0) {
-        let obj = hits[0].object;
-        while (obj.parent && !obj.userData?.item) obj = obj.parent;
-        if (obj.userData?.item) {
-          hoveredId = obj.userData.item.id;
-          container.style.cursor = 'pointer';
-          setHoveredItem(obj.userData.item);
-          return;
-        }
-      }
-      if (hoveredId !== null) {
-        hoveredId = null;
-        container.style.cursor = 'default';
-        setHoveredItem(null);
-      }
+      if (compact.matches && e.pointerType === 'touch') return;
+      const item = findPointedTile();
+      if ((item?.id ?? null) === hoveredId) return;
+      hoveredId = item?.id ?? null;
+      container.style.cursor = item ? 'pointer' : 'default';
+      setHoveredItem(item);
     };
 
-    const onClick = () => {
-      if (hoveredId) {
-        const found = TECH_STACK_ITEMS.find((x) => x.id === hoveredId);
-        if (found) setActiveItem((prev) => (prev?.id === found.id ? null : found));
-      }
+    const onClick = (e) => {
+      if (e.target.closest('button, a')) return;
+      updatePointer(e);
+      const item = findPointedTile();
+      if (item) setActiveItem((prev) => (prev?.id === item.id ? null : item));
     };
 
     window.addEventListener('pointermove', onPointerMove);
-    container.addEventListener('click', onClick);
+    stage.addEventListener('click', onClick);
 
     const onResize = () => {
       if (!container) return;
@@ -540,7 +542,7 @@ export default function TechStackBlower({ sectionRef }) {
       st.kill();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
-      container.removeEventListener('click', onClick);
+      stage.removeEventListener('click', onClick);
       scene.traverse(obj => { if (obj.material?.side === THREE.BackSide) obj.material.dispose(); });
       bodyGeo.dispose();
       frontGeo.dispose();

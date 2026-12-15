@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COMIC_PROJECTS, COMIC_SPREAD_COUNT } from '../utils/projectsComicData';
 import { reducedMotion } from '../utils/performance';
 import { useComicBookMotion } from './useComicBookMotion';
+import { playSfx } from '../utils/sfx';
 
 /**
  * JoJo-style inked manga hand that sweeps in, pinches the page edge,
@@ -281,7 +282,7 @@ function RightRepoPage({ project, layoutIndex }) {
   );
 }
 
-function CoverFront() {
+function CoverFront({ mobile = false }) {
   return (
     <div className="comic-cover-front">
       <div className="comic-cover-speedlines" aria-hidden="true" />
@@ -304,7 +305,7 @@ function CoverFront() {
       </div>
 
       <div className="comic-cover-strip">
-        <span>CLICK TO OPEN</span>
+        <span>{mobile ? 'TAP TO OPEN' : 'CLICK TO OPEN'}</span>
         <span className="comic-cover-arrow">▼</span>
       </div>
     </div>
@@ -618,27 +619,105 @@ function DesktopProjects({ onBackToPortfolio }) {
 }
 
 function MobileProjects({ onBackToPortfolio }) {
+  const [chapter, setChapter] = useState(-1);
+  const stage = useRef(null);
+  const leaf = useRef(null);
+  const cover = useRef(null);
+  const controls = useRef(null);
+  const animation = useRef(null);
+  const direction = useRef(0);
+  const chapterChanged = useRef(false);
+  const project = COMIC_PROJECTS[chapter];
+  const closed = chapter === -1;
+
+  useLayoutEffect(() => {
+    if (!chapterChanged.current) return;
+    chapterChanged.current = false;
+    if (closed) cover.current.focus({ preventScroll: true });
+    else if (!controls.current.contains(document.activeElement)) controls.current.focus({ preventScroll: true });
+
+    if (!reducedMotion.matches) {
+      const k = direction.current;
+      animation.current = leaf.current.animate([
+        { rotate: `0 1 0 ${k * 55}deg`, opacity: 0.4 },
+        { rotate: '0 1 0 0deg', opacity: 1 },
+      ], { duration: 390, easing: 'cubic-bezier(.16, .8, .26, 1)' });
+    }
+  }, [chapter, closed]);
+
+  useLayoutEffect(() => () => {
+    if (!animation.current) return;
+    animation.current.onfinish = null;
+    animation.current.cancel();
+  }, []);
+
+  function turn(nextChapter) {
+    if (nextChapter === chapter || animation.current?.playState === 'running') return;
+    const next = nextChapter < 0 || nextChapter >= COMIC_SPREAD_COUNT ? -1 : nextChapter;
+    direction.current = nextChapter > chapter ? 1 : -1;
+    playSfx('flip');
+
+    const commit = () => {
+      chapterChanged.current = true;
+      setChapter(next);
+    };
+    if (!closed) stage.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (reducedMotion.matches) {
+      commit();
+      return;
+    }
+
+    const outgoing = leaf.current.animate([
+      { rotate: '0 1 0 0deg', opacity: 1 },
+      { rotate: `0 1 0 ${direction.current * -79}deg`, opacity: 0 },
+    ], { duration: closed ? 410 : 290, easing: 'cubic-bezier(.55, .05, .84, .45)', fill: 'forwards' });
+    animation.current = outgoing;
+    outgoing.onfinish = commit;
+  }
+
   return (
-      <section className="comic-mobile-stack" aria-label="Project comic spreads">
-        <ProjectSectionSign />
-        {COMIC_PROJECTS.map((proj, idx) => (
-          <article key={proj.id} className="comic-mobile-spread">
-            <div className="comic-mobile-card">
-              <LeftProjectPage project={proj} layoutIndex={idx} />
-            </div>
-            <div className="comic-mobile-card">
-              <RightRepoPage project={proj} layoutIndex={idx} />
-            </div>
-          </article>
-        ))}
-        <article className="comic-mobile-spread">
-          <div className="comic-mobile-card">
-            <FinaleLeftPage />
+    <section className="comic-pocket-book" aria-label="Project Archive">
+      <div className="comic-pocket-stage" ref={stage}>
+        {!closed && (
+          <div className="comic-pocket-controls" ref={controls} tabIndex={-1} role="group" aria-label="Project Archive controls">
+            <button type="button" onClick={() => turn(chapter - 1)} aria-label={chapter === 0 ? 'Close archive from first chapter' : 'Previous chapter'}>←</button>
+            <select aria-label="Jump to a project" value="" onChange={(event) => turn(Number(event.target.value))}>
+              <option value="" disabled>Jump…</option>
+              {COMIC_PROJECTS.map((item, index) => <option key={item.id} value={index}>{item.chapter} / {item.title}</option>)}
+              <option value={COMIC_PROJECTS.length}>Epilogue</option>
+            </select>
+            <button type="button" onClick={() => turn(chapter + 1)} aria-label={chapter === COMIC_SPREAD_COUNT - 1 ? 'Close archive from last chapter' : 'Next chapter'}>→</button>
+            <button type="button" onClick={() => turn(-1)} aria-label="Close Project Archive">×</button>
+            <span className="comic-pocket-status" role="status">{project?.title ?? 'Epilogue'} · {chapter + 1} of {COMIC_SPREAD_COUNT}</span>
           </div>
-          <div className="comic-mobile-card">
-            <FinaleRightPage onBackToPortfolio={onBackToPortfolio} />
+        )}
+
+        <div className={`comic-pocket-perspective${closed ? ' is-closed' : ''}`}>
+          <div className="comic-pocket-leaf" key={chapter} ref={leaf}>
+            {closed ? (
+              <div className="comic-pocket-cover">
+                <CoverFront mobile />
+                <button type="button" ref={cover} onClick={() => turn(0)} aria-label="Open Project Archive" />
+              </div>
+            ) : (
+              <article className="comic-pocket-spread" aria-label={project?.title ?? 'Epilogue'}>
+                {project ? (
+                  <>
+                    <LeftProjectPage project={project} layoutIndex={chapter} lazyImage={false} />
+                    <RightRepoPage project={project} layoutIndex={chapter} />
+                  </>
+                ) : (
+                  <>
+                    <FinaleLeftPage />
+                    <FinaleRightPage onBackToPortfolio={onBackToPortfolio} />
+                  </>
+                )}
+              </article>
+            )}
           </div>
-        </article>
-      </section>
+        </div>
+      </div>
+      <ProjectSectionSign />
+    </section>
   );
 }
