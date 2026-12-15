@@ -17,9 +17,11 @@ export default function Skyline({home, ready}) {
   const [mood,setMood]=useState('dawn');
   const [menuOpen,setMenuOpen]=useState(false);
   const [pilotMode,setPilotMode]=useState(false);
+  const [touchPilot,setTouchPilot]=useState(false);
   const [hoverTarget,setHoverTarget]=useState(null); // { label, progress }
   const [quipIdx,setQuipIdx]=useState(0);
   const pilotRef=useRef(false);
+  const touchPilotRef=useRef(false);
   const pilotVelRef=useRef({vx:0,vy:0,yaw:0.36,pitch:0.22,roll:-0.11});
   const trainBoostRef=useRef(0);
   const dragged=useRef(false);
@@ -45,9 +47,11 @@ export default function Skyline({home, ready}) {
   function handleBotClick(event){
     if(event.detail && dragged.current) return;
     if(pilotRef.current){
-      exitPilotMode();
+      if (!touchPilotRef.current || event.detail === 0) exitPilotMode();
       return;
     }
+    touchPilotRef.current=event.nativeEvent.pointerType==='touch';
+    setTouchPilot(touchPilotRef.current);
     enterPilotMode();
   }
 
@@ -62,6 +66,7 @@ export default function Skyline({home, ready}) {
 
   function exitPilotMode(){
     pilotRef.current=false;
+    touchPilotRef.current=false;
     setPilotMode(false);
     setHoverTarget(null);
     const button=drone.current;
@@ -162,9 +167,39 @@ export default function Skyline({home, ready}) {
     let lockedCooldownUntil=0;
     let rafId=0;
     let lastT=performance.now();
+    let touch=null;
 
     button.classList.remove('docked');
     button.classList.add('piloting');
+
+    const startTouch=(e)=>{
+      if(e.pointerType!=='touch' || !e.isPrimary || touch) return;
+      touchPilotRef.current=true;
+      setTouchPilot(true);
+      setHoverTarget(null);
+      activeTarget=null;
+      touch={id:e.pointerId, offsetX:px-e.clientX, offsetY:py-e.clientY, x:px, y:py};
+      button.setPointerCapture(e.pointerId);
+    };
+    const moveTouch=(e)=>{
+      if(touch?.id!==e.pointerId) return;
+      touch.x=e.clientX+touch.offsetX;
+      touch.y=e.clientY+touch.offsetY;
+    };
+    const endTouch=(e)=>{
+      if(touch?.id!==e.pointerId) return;
+      if(e.type==='pointerup'){
+        px=clamp(e.clientX+touch.offsetX,44,innerWidth-44);
+        py=clamp(e.clientY+touch.offsetY,44,innerHeight-44);
+      }
+      touch=null;
+      vx=0;
+      vy=0;
+    };
+    button.addEventListener('pointerdown',startTouch);
+    button.addEventListener('pointermove',moveTouch);
+    button.addEventListener('pointerup',endTouch);
+    button.addEventListener('lostpointercapture',endTouch);
 
     const onKeyDown=(e)=>{
       const k=e.key.toLowerCase();
@@ -200,8 +235,14 @@ export default function Skyline({home, ready}) {
       vx=(vx+ax*accel*dt)*Math.exp(-5.5*dt);
       vy=(vy+ay*accel*dt)*Math.exp(-5.5*dt);
 
-      px=clamp(px+vx*dt,44,innerWidth-44);
-      py=clamp(py+vy*dt,44,innerHeight-44);
+      const nextX=clamp(touch ? touch.x : px+vx*dt,44,innerWidth-44);
+      const nextY=clamp(touch ? touch.y : py+vy*dt,44,innerHeight-44);
+      if(touch){
+        vx=clamp((nextX-px)/Math.max(dt,0.01),-600,600);
+        vy=clamp((nextY-py)/Math.max(dt,0.01),-600,600);
+      }
+      px=nextX;
+      py=nextY;
 
       // Scroll the page smoothly when flying near bottom or top edges with user input
       if(py>=innerHeight-96 && (keys.has('arrowdown')||keys.has('s'))){
@@ -216,7 +257,7 @@ export default function Skyline({home, ready}) {
       button.style.transform=`translate3d(${px}px,${py}px,0) rotate(${tiltDeg}deg)`;
 
       // Hit-test interactive buttons/links underneath the bot center
-      if(now>=lockedCooldownUntil && now>=nextHitTest){
+      if(!touchPilotRef.current && now>=lockedCooldownUntil && now>=nextHitTest){
         nextHitTest=now+75;
         const hits=document.elementsFromPoint(px,py);
         const found=hits.find((el)=>{
@@ -262,6 +303,11 @@ export default function Skyline({home, ready}) {
       window.removeEventListener('keydown',onKeyDown);
       window.removeEventListener('keyup',onKeyUp);
       window.removeEventListener('blur',clearKeys);
+      button.removeEventListener('pointerdown',startTouch);
+      button.removeEventListener('pointermove',moveTouch);
+      button.removeEventListener('pointerup',endTouch);
+      button.removeEventListener('lostpointercapture',endTouch);
+      if(touch && button.hasPointerCapture(touch.id)) button.releasePointerCapture(touch.id);
     };
   },[pilotMode]);
 
@@ -285,7 +331,7 @@ export default function Skyline({home, ready}) {
       <div ref={shade} className="city-shade"/>
     </div>
     <button ref={drone} className="courier" onClick={handleBotClick} type="button"
-      aria-description="Click to fly the bot with arrow keys, or drag to move" aria-label="Fly Courier Bot" aria-pressed={pilotMode}>
+      aria-description="Activate pilot mode, then drag on a touch screen or use the arrow keys" aria-label="Fly Courier Bot" aria-pressed={pilotMode}>
       <canvas aria-hidden="true" className="courier-canvas"/>
       <span className="courier-fallback" aria-hidden="true">✈</span>
       {!pilotMode && (
@@ -305,9 +351,13 @@ export default function Skyline({home, ready}) {
 
     {pilotMode && (
       <div className="bot-pilot-hud" role="status" aria-live="polite">
-        <span>✈️ <strong>PILOT MODE</strong> · Use <strong>Arrow Keys</strong> (or WASD) to fly · Hover any button to click it</span>
+        {touchPilot ? (
+          <span>✈️ <strong>PILOT MODE</strong> · Drag the bot to fly</span>
+        ) : (
+          <span>✈️ <strong>PILOT MODE</strong> · Use <strong>Arrow Keys</strong> (or WASD) to fly · Hover any button to click it</span>
+        )}
         <button type="button" className="bot-pilot-dock-btn" onClick={exitPilotMode}>
-          DOCK BOT (ESC)
+          {touchPilot ? 'DOCK BOT' : 'DOCK BOT (ESC)'}
         </button>
       </div>
     )}

@@ -594,6 +594,7 @@ export default function AcademicStats3D() {
     let isMobileLayout = false;
     let restCamZ = 5.4;
     let expandedCamZ = 6.2;
+    const mobileExpandedScale = 1.18;
 
     const getHitIndex = (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -606,6 +607,7 @@ export default function AcademicStats3D() {
     };
 
     const onPointerMove = (e) => {
+      if (e.pointerType === 'touch') return;
       const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -651,8 +653,11 @@ export default function AcademicStats3D() {
 
       isMobileLayout = width < 720;
       if (isMobileLayout) {
-        restCamZ = 11.2;
-        expandedCamZ = 8.8;
+        const horizontalSpanAtUnitDepth = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+        // Reserve room for the bevel, offset outline, and hover tilt beyond the printed face.
+        const framedWidth = (slabW + 0.35) / 0.91;
+        restCamZ = Math.max(11.2, (framedWidth * 1.045) / horizontalSpanAtUnitDepth + 0.55);
+        expandedCamZ = Math.max(6.2, (framedWidth * mobileExpandedScale) / horizontalSpanAtUnitDepth + 1.0);
         slabs.forEach((s, i) => {
           s.basePos = new THREE.Vector3(0, (1 - i) * 2.35, 0);
           s.baseRotY = (i % 2 === 0 ? 1 : -1) * 0.05;
@@ -671,6 +676,7 @@ export default function AcademicStats3D() {
     };
 
     layoutSlabs();
+    if (isMobileLayout) camera.position.z = restCamZ;
     const ro = new ResizeObserver(layoutSlabs);
     ro.observe(container);
 
@@ -746,7 +752,7 @@ export default function AcademicStats3D() {
         let targetSz = hoverScale;
 
         if (isTargetExpanded) {
-          const expandMultX = isMobileLayout ? 1.18 : 1.5;
+          const expandMultX = isMobileLayout ? mobileExpandedScale : 1.5;
           const expandMultY = isMobileLayout ? 1.24 : 1.5;
           targetSx = THREE.MathUtils.lerp(hoverScale, expandMultX, e);
           targetSy = THREE.MathUtils.lerp(hoverScale, expandMultY, e);
