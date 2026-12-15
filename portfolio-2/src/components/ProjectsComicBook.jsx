@@ -145,10 +145,10 @@ function LeftProjectPage({ project, layoutIndex, loadImage = true, lazyImage = t
                 decoding="async"
               />
             )}
+            <span className="comic-art-overlay">{project.imageCaption}</span>
           </div>
           <figcaption className="comic-art-caption">
             <span className="comic-art-status">{project.status}</span>
-            <span>{project.imageCaption}</span>
             {project.imageDetails && <small>{project.imageDetails}</small>}
             {project.imageSteps && (
               <ol className="comic-art-steps" aria-label="Hackathon workflow">

@@ -924,6 +924,22 @@
   object-fit: contain;
 }
 
+.comic-art-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  width: max-content;
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font: 800 clamp(10px, 1.05vw, 14px)/1.2 var(--mono, monospace);
+  text-align: center;
+}
+
 .comic-art-caption {
   display: grid;
   gap: 2px;

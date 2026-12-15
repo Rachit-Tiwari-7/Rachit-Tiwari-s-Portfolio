@@ -368,6 +368,15 @@
 
 /* The city is mounted once, underneath all hash views and pinned canvases. */
 .app-root {isolation:isolate}
+.navigation-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .app-root :is(.dot-hero-section,.motion-section,.about-comic-section,.sphere-test-root,
 .comic-projects-root,.trophy-page-root,.letter-page-root--direct,.tech-blower-section,
 .tech-blower-sticky,.paper-footer) {background:transparent}

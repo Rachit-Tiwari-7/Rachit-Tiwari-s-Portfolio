@@ -138,15 +138,6 @@ export default function CurlingShowcase() {
             <a
               href="#stack"
               className="corner-pill"
-              onClick={(e) => {
-                e.preventDefault();
-                const el = document.getElementById('stack');
-                if (!el) return;
-                window.scrollTo({
-                  top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight),
-                  behavior: 'smooth',
-                });
-              }}
             >
               TECH STACK ↓
             </a>

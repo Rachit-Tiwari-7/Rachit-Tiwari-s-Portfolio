@@ -44,7 +44,7 @@ export const COMIC_PROJECTS = [
     title: 'DEPLOYEE',
     subtitle: 'Host a website from an Android phone',
     imageAlt: 'A Git branch feeds a website hosted on a phone and shared with a browser.',
-    imageCaption: 'Host websites on Android',
+    imageCaption: 'Android Web & Backend Hosting',
     description:
       'Pick a GitHub branch and DePloyee serves its static site or prebuilt frontend from your Android phone. You can test it locally or share a public HTTPS link.',
     highlights: [
