@@ -372,6 +372,27 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
         </div>
       </section>
 
+      <section className="sphere-experience" aria-labelledby="founder-experience-title">
+        <h2 className="sphere-experience-label" id="founder-experience-title">Experience</h2>
+        <article className="sphere-experience-card">
+          <div className="sphere-experience-header">
+            <div>
+              <h3>Eurion AI</h3>
+              <p>Founder and Lead AI Engineer</p>
+              <p className="sphere-experience-period"><time dateTime="2025-01">Jan 2025</time> – Present</p>
+            </div>
+            <p className="sphere-experience-metric"><strong>50+</strong> active users</p>
+          </div>
+          <p className="sphere-experience-product">
+            <strong>Prix AI</strong> is a developer tool that summarizes pull requests,
+            diagnoses CI/CD failures, and turns GitHub issues into proposed fixes.
+          </p>
+          <a className="comic-back-link sphere-experience-link" href="https://www.prixai.xyz/" target="_blank" rel="noopener noreferrer">
+            Explore Prix AI <span aria-hidden="true">↗</span>
+          </a>
+        </article>
+      </section>
+
       <React.Suspense fallback={null}>
         <AcademicStats3D />
       </React.Suspense>
