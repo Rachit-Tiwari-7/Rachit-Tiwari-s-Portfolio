@@ -8,22 +8,22 @@ const ACADEMIC_STATS = [
     id: 'class-10',
     kicker: 'CLASS X // BOARD',
     title: 'Secondary School (Class X)',
-    value: '91.4%',
+    value: '91.8%',
     scale: 'OUT OF 100',
-    ratio: 0.914,
+    ratio: 0.918,
     accent: '#38e8e1',
     accentDark: '#169691',
     inkText: '#121435',
     institution: 'Gayatri Public School, Agra',
     meta: [
-      { label: 'SCORE', value: '91.4 / 100' },
+      { label: 'SCORE', value: '91.8 / 100' },
       { label: 'BOARD', value: 'CBSE' },
       { label: 'YEAR', value: '2022' },
     ],
     summary:
       'Built strong fundamentals in mathematics, science, and analytical problem-solving.',
     highlights: [
-      'Scored 91.4% in CBSE Class X board examinations',
+      'Scored 91.8% in CBSE Class X board examinations',
       'Early curiosity in computers, logic puzzles, and building from scratch',
     ],
   },
@@ -31,22 +31,22 @@ const ACADEMIC_STATS = [
     id: 'class-12',
     kicker: 'CLASS XII // BOARD',
     title: 'Senior Secondary (Class XII)',
-    value: '92.4%',
+    value: '92.8%',
     scale: 'OUT OF 100',
-    ratio: 0.924,
+    ratio: 0.928,
     accent: '#ffcf48',
     accentDark: '#c89211',
     inkText: '#121435',
     institution: 'Gayatri Public School, Agra',
     meta: [
-      { label: 'SCORE', value: '92.4 / 100' },
+      { label: 'SCORE', value: '92.8 / 100' },
       { label: 'BOARD', value: 'CBSE' },
       { label: 'YEAR', value: '2024' },
     ],
     summary:
       'Leveled up in Physics, Chemistry, Mathematics, and Computer Science while prepping for engineering.',
     highlights: [
-      'Scored 92.4% in CBSE Class XII board examinations',
+      'Scored 92.8% in CBSE Class XII board examinations',
       'Started experimenting with programming, automation, and real-world builds',
     ],
   },
@@ -829,11 +829,11 @@ export default function AcademicStats3D() {
           expandedIdx !== -1 ? 'is-expanded' : ''
         }`}
         role="region"
-        aria-label="Academic scores: Class 10th 91.4 out of 100, Class 12th 92.4 out of 100, B.Tech CGPA 9.03 out of 10"
+        aria-label="Academic scores: Class 10th 91.8 out of 100, Class 12th 92.8 out of 100, B.Tech CGPA 9.03 out of 10"
       >
         <span className="sr-only">
-          Class 10th: 91.4 out of 100 at Gayatri Public School, Agra (CBSE 2022).
-          Class 12th: 92.4 out of 100 at Gayatri Public School, Agra (CBSE 2024).
+          Class 10th: 91.8 out of 100 at Gayatri Public School, Agra (CBSE 2022).
+          Class 12th: 92.8 out of 100 at Gayatri Public School, Agra (CBSE 2024).
           B.Tech CGPA: 9.03 out of 10 at Vellore Institute of Technology, Bhopal (Expected 2028).
         </span>
       </div>
