@@ -279,6 +279,77 @@
 }
 
 .sphere-about-prose { scroll-margin-top: 78px; }
+
+.sphere-experience {
+  width: min(100%, 1240px);
+  margin: 20px auto 24px;
+}
+
+.sphere-experience-label {
+  width: max-content;
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  background: var(--mustard);
+  color: var(--ink);
+  font: 800 12px var(--mono);
+  text-transform: uppercase;
+}
+
+.sphere-experience-card {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 3vw, 26px);
+  border: var(--edge);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 4px 4px var(--cyan), 8px 8px var(--ink);
+}
+
+.sphere-experience-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sphere-experience-header h3 {
+  font: 900 clamp(26px, 4vw, 38px)/1.05 var(--display);
+  margin-bottom: 4px;
+}
+
+.sphere-experience-period {
+  margin-top: 6px;
+  font: 700 12px var(--mono);
+}
+
+.sphere-experience-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 2px solid var(--ink);
+  background: var(--mint);
+  font: 700 12px var(--mono);
+}
+
+.sphere-experience-metric strong {
+  font-size: 19px;
+}
+
+.sphere-experience-product {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.sphere-experience-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: 44px;
+}
+
 @media (max-width: 640px) {
   .sphere-test-root { padding-inline: 16px; }
   .sphere-test-topbar { flex-wrap: wrap; gap: 12px; }
