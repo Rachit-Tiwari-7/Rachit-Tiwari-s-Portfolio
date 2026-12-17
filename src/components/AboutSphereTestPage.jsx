@@ -384,8 +384,9 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
             <p className="sphere-experience-metric"><strong>50+</strong> active users</p>
           </div>
           <p className="sphere-experience-product">
-            <strong>Prix AI</strong> is a developer tool that summarizes pull requests,
-            diagnoses CI/CD failures, and turns GitHub issues into proposed fixes.
+            I built <strong>Prix AI</strong> end to end. It summarizes GitHub pull requests,
+            diagnoses CI/CD failures, and opens new pull requests with proposed fixes.
+            When a GitHub issue is opened, it drafts a step-by-step plan to resolve it.
           </p>
           <a className="comic-back-link sphere-experience-link" href="https://www.prixai.xyz/" target="_blank" rel="noopener noreferrer">
             Explore Prix AI <span aria-hidden="true">↗</span>
