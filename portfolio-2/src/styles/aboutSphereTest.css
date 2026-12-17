@@ -314,8 +314,12 @@
 }
 
 .sphere-experience-header h3 {
-  font: 900 clamp(26px, 4vw, 38px)/1.05 var(--display);
-  margin-bottom: 4px;
+  font: 400 clamp(24px, 3.5vw, 38px)/1.12 'Bungee', var(--display);
+  margin-bottom: 7px;
+}
+
+.sphere-experience-role {
+  font: 700 clamp(13px, 1.5vw, 15px)/1.4 var(--mono);
 }
 
 .sphere-experience-period {
@@ -338,8 +342,26 @@
 }
 
 .sphere-experience-product {
-  max-width: 66ch;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
   line-height: 1.5;
+}
+
+.sphere-experience-product p {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.sphere-experience-product ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 24px;
+  padding-inline-start: 1.15em;
+  list-style-type: square;
+}
+
+.sphere-experience-product li::marker {
+  color: var(--panel);
 }
 
 .sphere-experience-link {
@@ -351,6 +373,7 @@
 }
 
 @media (max-width: 640px) {
+  .sphere-experience-product ul { grid-template-columns: 1fr; }
   .sphere-test-root { padding-inline: 16px; }
   .sphere-test-topbar { flex-wrap: wrap; gap: 12px; }
   .sphere-prose-headline { font-size: clamp(24px, 7vw, 36px); }

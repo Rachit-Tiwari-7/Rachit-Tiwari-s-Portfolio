@@ -378,16 +378,20 @@ export default function AboutSphereTestPage({ onBackToPortfolio, embedded = fals
           <div className="sphere-experience-header">
             <div>
               <h3>Eurion AI</h3>
-              <p>Founder and Lead AI Engineer</p>
+              <p className="sphere-experience-role">Founder and Lead AI Engineer</p>
               <p className="sphere-experience-period"><time dateTime="2025-01">Jan 2025</time> – Present</p>
             </div>
             <p className="sphere-experience-metric"><strong>50+</strong> active users</p>
           </div>
-          <p className="sphere-experience-product">
-            I built <strong>Prix AI</strong> end to end. It summarizes GitHub pull requests,
-            diagnoses CI/CD failures, and opens new pull requests with proposed fixes.
-            When a GitHub issue is opened, it drafts a step-by-step plan to resolve it.
-          </p>
+          <div className="sphere-experience-product">
+            <p>I built <strong>Prix AI</strong> end to end.</p>
+            <ul>
+              <li>Summarizes GitHub pull requests.</li>
+              <li>Diagnoses CI/CD failures.</li>
+              <li>Opens new pull requests with proposed fixes.</li>
+              <li>Drafts step-by-step plans for new GitHub issues.</li>
+            </ul>
+          </div>
           <a className="comic-back-link sphere-experience-link" href="https://www.prixai.xyz/" target="_blank" rel="noopener noreferrer">
             Explore Prix AI <span aria-hidden="true">↗</span>
           </a>
